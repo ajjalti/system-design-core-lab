@@ -1,0 +1,2020 @@
+<!DOCTYPE html>
+<html lang="fr" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>System Design Core Lab — 10 Concepts Fondamentaux</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #090D16;
+            color: #F1F5F9;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+        }
+        .tech-grid {
+            background-size: 24px 24px;
+            background-image:
+                linear-gradient(to right, rgba(30, 41, 59, 0.45) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(30, 41, 59, 0.45) 1px, transparent 1px);
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #090D16;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1E293B;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #334155;
+        }
+        @keyframes pulsePacket {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.15); opacity: 0.85; }
+        }
+        .packet-glow {
+            animation: pulsePacket 1.2s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col bg-[#090D16] text-slate-100">
+
+    <!-- EN-TÊTE COMPACT -->
+    <header class="bg-[#111827]/95 border-b border-[#1E293B] px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-40 backdrop-blur-md">
+        <div class="flex items-center gap-3">
+            <button id="btn-mobile-nav" class="lg:hidden p-2 rounded-lg bg-[#090D16] border border-[#1E293B] text-slate-300 hover:text-white cursor-pointer" title="Afficher les modules">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+            </button>
+            <div class="w-9 h-9 rounded-xl bg-sky-500/10 border border-sky-500/30 flex items-center justify-center text-sky-400 shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>
+                </svg>
+            </div>
+            <div>
+                <div class="flex items-center gap-2">
+                    <h1 class="font-bold text-sm sm:text-base tracking-tight text-white">System Design Core Lab</h1>
+                    <span class="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-sky-500/10 text-sky-400 border border-sky-500/25">10 Concepts Fondamentaux</span>
+                </div>
+                <p class="text-[11px] text-slate-400 hidden sm:block">Simulateur interactif d'architecture logicielle & systèmes distribués</p>
+            </div>
+        </div>
+
+        <!-- Sélecteur de Vue -->
+        <div class="flex items-center gap-1.5 bg-[#090D16] border border-[#1E293B] p-1 rounded-xl">
+            <button id="view-sim-btn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-600 text-white transition cursor-pointer">
+                Simulateur Interactif
+            </button>
+            <button id="view-theory-btn" class="px-3 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-slate-200 transition cursor-pointer">
+                Fiche Théorie & Arbitrages
+            </button>
+        </div>
+    </header>
+
+    <!-- CORPS PRINCIPAL -->
+    <div class="flex-1 flex overflow-hidden relative">
+
+        <!-- BARRE LATÉRALE GAUCHE : 10 MODULES NUMÉROTÉS -->
+        <aside id="sidebar-nav" class="w-72 bg-[#111827] border-r border-[#1E293B] flex flex-col shrink-0 z-30 fixed lg:static inset-y-0 left-0 top-[57px] lg:top-0 transform -translate-x-full lg:translate-x-0 transition-transform duration-200 overflow-y-auto">
+            <div class="p-3 border-b border-[#1E293B] flex items-center justify-between">
+                <span class="text-[11px] font-mono uppercase tracking-wider text-slate-400">Modules d'Architecture</span>
+                <span class="text-[11px] font-mono text-sky-400">01 — 10</span>
+            </div>
+            <nav id="modules-list" class="p-2.5 space-y-1 flex-1">
+                <!-- Généré dynamiquement -->
+            </nav>
+        </aside>
+
+        <!-- ZONE PRINCIPALE -->
+        <main class="flex-1 overflow-y-auto p-3 sm:p-5 space-y-4">
+
+            <!-- VUE 1 : SIMULATEUR INTERACTIF -->
+            <div id="simulator-view" class="space-y-4 max-w-6xl mx-auto">
+
+                <!-- 1) Panneau de Contrôles Interactifs -->
+                <section class="bg-[#111827] border border-[#1E293B] rounded-xl p-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-[#1E293B]">
+                        <div class="flex items-center gap-2.5">
+                            <span id="mod-badge-num" class="px-2 py-0.5 rounded bg-sky-500/15 text-sky-400 border border-sky-500/30 font-mono text-xs font-bold">01</span>
+                            <div>
+                                <h2 id="mod-title" class="text-sm sm:text-base font-bold text-white">Load Balancing</h2>
+                                <p id="mod-subtitle" class="text-xs text-slate-400">Répartition de charge & Health Checks</p>
+                            </div>
+                        </div>
+                        <button id="btn-reset-module" class="px-3 py-1.5 rounded-lg bg-[#090D16] hover:bg-slate-800 border border-[#1E293B] text-xs font-medium text-slate-300 transition cursor-pointer flex items-center gap-1.5">
+                            <span>↺</span> Reset Module
+                        </button>
+                    </div>
+                    <div id="module-controls" class="space-y-3">
+                        <!-- Contrôles spécifiques injectés ici -->
+                    </div>
+                </section>
+
+                <!-- 2) Panneau de Métriques KPI en Direct -->
+                <section id="module-kpis" class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <!-- 3 à 4 KPIs dynamiques -->
+                </section>
+
+                <!-- 3) Canevas de Visualisation Animée en Temps Réel -->
+                <section id="module-stage" class="bg-[#111827] border border-[#1E293B] rounded-xl p-4 tech-grid min-h-[370px] flex flex-col justify-between relative overflow-hidden">
+                    <!-- Visualisation interactive injectée ici -->
+                </section>
+
+                <!-- 4) Bloc Pédagogique en bas -->
+                <section id="module-pedagogy-bottom" class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    <!-- Comment ça marche / Cas d'usage / Compromis -->
+                </section>
+            </div>
+
+            <!-- VUE 2 : FICHE THÉORIE & ARBITRAGES APPROFONDIE -->
+            <div id="theory-view" class="hidden max-w-5xl mx-auto space-y-4">
+                <!-- Fiche détaillée du concept sélectionné -->
+            </div>
+
+        </main>
+    </div>
+
+    <script>
+        /**
+         * ============================================================================
+         * SYSTEM DESIGN CORE LAB — 10 MODULES FONDAMENTAUX INTERACTIFS
+         * ============================================================================
+         */
+
+        const MODULES = [
+            {
+                id: 'lb',
+                num: '01',
+                title: 'Load Balancing',
+                subtitle: 'Répartition de charge & Health Checks',
+                icon: `<path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/>`,
+                how: "Le Load Balancer (L4/L7) intercepte le trafic entrant et le distribue vers plusieurs serveurs applicatifs selon un algorithme (Round Robin, Weighted, Least Connections, IP Hash). Des bilans de santé (Health Checks) retirent automatiquement tout nœud en panne.",
+                useCases: "NGINX, HAProxy, Envoy, AWS ALB/NLB, Cloudflare Load Balancer devant des API REST ou microservices.",
+                tradeoffs: "IP Hash assure l'affinité de session locale mais peut créer des déséquilibres derrière un proxy NAT. Least Connections est idéal pour les requêtes longues mais impose un suivi d'état.",
+                deepDive: {
+                    variants: [
+                        "Layer 4 (Transport TCP/UDP) : Routage ultra-rapide basé sur IP et Port sans inspecter le contenu HTTP.",
+                        "Layer 7 (Application HTTP/gRPC) : Routage intelligent basé sur les URL (/api, /static), cookies ou en-têtes.",
+                        "Algorithmes dynamiques : Least Connections et Least Response Time s'adaptent aux serveurs ralentis."
+                    ],
+                    pitfalls: "Oublier de rendre les serveurs applicatifs 'stateless' (sessions stockées en RAM locale au lieu de Redis), ce qui casse la bascule en cas de panne d'un serveur."
+                }
+            },
+            {
+                id: 'cdn',
+                num: '02',
+                title: 'CDN (Content Delivery Network)',
+                subtitle: 'Points de présence Edge & TTL',
+                icon: `<path stroke-linecap="round" stroke-linejoin="round" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>`,
+                how: "Un CDN déploie des serveurs Edge (Points of Presence - PoP) au plus près des utilisateurs mondiaux. Lorsqu'une ressource statique ou cachable est demandée, le PoP local la sert en ~12 ms (Edge HIT) au lieu de traverser la planète jusqu'au serveur d'origine (~185 ms).",
+                useCases: "Distribution de vidéos, images, bundles JavaScript/CSS, téléchargements logiciels et mise en cache d'API publiques (Cloudflare, Akamai, Fastly, CloudFront).",
+                tradeoffs: "Un TTL trop long expose les utilisateurs à des versions obsolètes après un déploiement ; un TTL trop court augmente la charge sur le serveur d'origine. La purge globale peut prendre quelques secondes.",
+                deepDive: {
+                    variants: [
+                        "Pull CDN : Le PoP récupère la donnée sur l'Origine uniquement lors du premier Cache Miss, puis la conserve pendant la durée du TTL.",
+                        "Push CDN : Le développeur pousse directement les fichiers lourds vers les serveurs Edge avant le trafic.",
+                        "Cache Invalidation / Versioning : Utiliser des noms de fichiers avec hash (app.a8f2c.js) permet un TTL de 1 an sans jamais servir de fichier périmé."
+                    ],
+                    pitfalls: "Cacher par erreur des réponses contenant des données privées utilisateur (en-tête Cache-Control: private manquant) sur un PoP partagé."
+                }
+            },
+            {
+                id: 'caching',
+                num: '03',
+                title: 'Caching (Mise en cache)',
+                subtitle: 'Éviction LRU / LFU / FIFO & Écriture',
+                icon: `<path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>`,
+                how: "Le cache conserve les données chaudes en mémoire vive (RAM, ~1 ms) pour soulager la base de données disque (~50-100 ms). Quand la RAM est pleine, une politique d'éviction (LRU, LFU, FIFO) choisit quelle entrée supprimer.",
+                useCases: "Sessions utilisateurs, profils fréquemment consultés, résultats de requêtes coûteuses, classements temps réel (Redis, Memcached).",
+                tradeoffs: "Write-Through garantit la cohérence mais ralentit l'écriture. Write-Behind accélère l'écriture mais risque une perte de données en cas de crash avant persistance.",
+                deepDive: {
+                    variants: [
+                        "Cache-Aside (Lazy Loading) : L'app vérifie le cache ; sur un Miss, elle lit la DB et remplit le cache.",
+                        "Write-Through : Toute écriture met à jour simultanément le cache et la base de données.",
+                        "Write-Behind (Write-Back) : Écriture immédiate en cache puis flush asynchrone par lots vers la DB."
+                    ],
+                    pitfalls: "Cache Stampede (Thundering Herd) : Lorsqu'une clé très populaire expire, des milliers de requêtes frappent simultanément la DB. Solution : verrou distribué ou rafraîchissement anticipé."
+                }
+            },
+            {
+                id: 'ratelimit',
+                num: '04',
+                title: 'Rate Limiting',
+                subtitle: 'Token Bucket, Leaky Bucket & Fenêtres',
+                icon: `<path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>`,
+                how: "Le Rate Limiter restreint le nombre de requêtes qu'un client peut exécuter par unité de temps, renvoyant un code HTTP 429 (Too Many Requests) en cas de dépassement afin de protéger les ressources système.",
+                useCases: "Protection d'API publiques contre le scraping/DDoS, limitation des tentatives de connexion (Brute-force), quotas par forfait SaaS (Stripe, GitHub API).",
+                tradeoffs: "Token Bucket tolère les rafales courtes (bursts) tant que des jetons sont en réserve. Leaky Bucket impose un débit de sortie strictement lisse. Fixed Window est simple mais vulnérable aux pics aux frontières de fenêtre.",
+                deepDive: {
+                    variants: [
+                        "Token Bucket : Seau rechargé à taux fixe ; chaque requête consomme 1 jeton.",
+                        "Leaky Bucket : File FIFO qui s'écoule à rythme constant ; rejette si la file déborde.",
+                        "Sliding Window Log : Horodate chaque requête pour un calcul exact sur fenêtre glissante."
+                    ],
+                    pitfalls: "Implémenter un compteur en mémoire locale sur plusieurs serveurs sans store centralisé (Redis + script Lua atomique), ce qui multiplie la limite autorisée par N serveurs."
+                }
+            },
+            {
+                id: 'scaling',
+                num: '05',
+                title: 'Horizontal Scaling',
+                subtitle: 'Scale-Out vs Scale-Up & Auto-Scaling',
+                icon: `<path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/>`,
+                how: "Le Vertical Scaling (Scale-Up) augmente CPU/RAM d'une seule machine (plafond matériel rapide + Single Point of Failure). Le Horizontal Scaling (Scale-Out) ajoute des instances identiques stateless derrière un Load Balancer avec Auto-Scaling automatique.",
+                useCases: "Applications web à fort trafic variable (e-commerce, billetterie, streaming), workers conteneurisés (Kubernetes HPA).",
+                tradeoffs: "Le Scale-Out offre une élasticité quasi infinie et élimine le SPOF applicatif, mais exige une architecture stateless et déplace souvent le goulot d'étranglement vers la base de données.",
+                deepDive: {
+                    variants: [
+                        "Vertical Scaling (Scale-Up) : Aucun changement de code requis, mais temps d'arrêt lors du redimensionnement et coût exponentiel.",
+                        "Horizontal Scaling (Scale-Out) : Ajout/retrait à chaud d'instances selon des métriques (CPU > 75%, latence P95)."
+                    ],
+                    pitfalls: "Délai de démarrage à froid (Cold Start) des nouvelles instances : si l'Auto-Scaling réagit trop tard lors d'un pic brutal, les instances existantes saturent avant que les nouvelles ne soient prêtes."
+                }
+            },
+            {
+                id: 'indexing',
+                num: '06',
+                title: 'Indexing (Indexation BDD)',
+                subtitle: 'B-Tree, Hash Index & Full Table Scan',
+                icon: `<path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>`,
+                how: "Sans index, la base de données doit lire séquentiellement toutes les pages de la table (Full Table Scan en O(N)). Un index B-Tree maintient une structure arborescente triée permettant de localiser une ligne parmi 1 million en 3 à 4 sauts de pages (O(log N)).",
+                useCases: "Clés primaires, recherche par email/identifiant (Hash ou B-Tree), filtres par plage de dates ou prix (B-Tree), requêtes multi-colonnes (Composite Index).",
+                tradeoffs: "Chaque index accélère drastiquement les lectures (SELECT), mais ralentit les écritures (INSERT/UPDATE/DELETE) car l'arbre doit être rééquilibré et consomme de l'espace disque/RAM.",
+                deepDive: {
+                    variants: [
+                        "B-Tree Index : Standard universel, supporte les égalités (=) et les plages (<, >, BETWEEN, ORDER BY).",
+                        "Hash Index : Temps constant O(1) sur égalité stricte (=), mais inutilisable pour les plages (> ou tri).",
+                        "Composite Index (a, b) : Respecte la règle du préfixe gauche (utilisable pour 'a' seul ou 'a et b', mais pas 'b' seul)."
+                    ],
+                    pitfalls: "Sur-indexer une table très sollicitée en écriture (logs, télémétrie) : maintenir 10 index sur chaque INSERT peut diviser le débit d'écriture par 5."
+                }
+            },
+            {
+                id: 'replication',
+                num: '07',
+                title: 'Replication (Réplication)',
+                subtitle: 'Primary / Read Replicas, Lag & Failover',
+                icon: `<path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>`,
+                how: "Le nœud Primary (Leader) reçoit toutes les écritures, les enregistre dans son journal WAL (Write-Ahead Log) et les diffuse aux Read Replicas (Followers). En cas de panne du Primary, un Replica est promu nouveau Leader (Failover).",
+                useCases: "Applications à forte dominante de lecture (90% SELECT / 10% INSERT), haute disponibilité et reprise après sinistre (PostgreSQL, MySQL, MongoDB).",
+                tradeoffs: "La réplication synchrone garantit zéro perte de données mais pénalise chaque écriture par la latence réseau. L'asynchrone est rapide mais expose au Replication Lag et aux lectures périmées (Stale Reads).",
+                deepDive: {
+                    variants: [
+                        "Réplication Synchrone : Le Primary attend l'accusé de réception d'au moins un Replica avant de valider au client.",
+                        "Réplication Asynchrone : Le Primary répond immédiatement ; les Replicas appliquent le WAL en arrière-plan."
+                    ],
+                    pitfalls: "Read-Your-Own-Writes : Un utilisateur modifie son profil sur le Primary et rafraîchit la page sur un Replica encore en retard, croyant que sa modification a disparu."
+                }
+            },
+            {
+                id: 'queues',
+                num: '08',
+                title: 'Message Queues',
+                subtitle: 'Découplage, Retries & Dead Letter Queue',
+                icon: `<path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>`,
+                how: "Les Producers publient des messages dans un Broker (file persistante) sans attendre leur exécution finale. Des Consumers (Workers) dépilent et traitent les tâches à leur rythme. En cas d'échecs répétés, le message est isolé dans une Dead Letter Queue (DLQ).",
+                useCases: "Envoi d'e-mails/notifications, traitement vidéo/images, génération de factures PDF, lissage des pics de commandes (RabbitMQ, Kafka, SQS).",
+                tradeoffs: "Absorbe les pics massifs (Load Leveling) et évite les timeouts HTTP, mais introduit une cohérence éventuelle et nécessite de surveiller le Consumer Lag.",
+                deepDive: {
+                    variants: [
+                        "Point-à-Point (Work Queue) : Chaque message est traité par un seul Worker parmi un pool.",
+                        "Pub/Sub (Event Streaming) : Plusieurs groupes de consommateurs indépendants lisent le même flux d'événements."
+                    ],
+                    pitfalls: "Un message malformé (Poison Pill) qui fait crasher les Workers en boucle infinie s'il n'y a pas de compteur de tentatives (Max Retries) vers une DLQ."
+                }
+            },
+            {
+                id: 'idempotency',
+                num: '09',
+                title: 'Idempotency (Idempotence)',
+                subtitle: 'Clé d’idempotence & Réessai sécurisé',
+                icon: `<path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>`,
+                how: "Une opération est idempotente si l'exécuter 1 fois ou N fois produit exactement le même effet final. Pour une API de création/paiement (POST), le client génère un UUID unique ('Idempotency-Key') que le serveur vérifie dans un store atomique avant d'agir.",
+                useCases: "Paiements bancaires (Stripe, Adyen), création de commandes, webhooks distribués, traitement de messages dans des files 'At-Least-Once'.",
+                tradeoffs: "Garantit l'intégrité financière face aux coupures réseau et retries automatiques, mais nécessite un stockage de clés avec verrouillage atomique et purge par TTL (ex: 24h).",
+                deepDive: {
+                    variants: [
+                        "Idempotence naturelle : GET, PUT (remplacement complet) et DELETE sont naturellement idempotents.",
+                        "Idempotence par clé (POST) : Le serveur enregistre l'état IN_PROGRESS puis COMPLETED + payload de réponse pour rejouer le résultat sans réexécuter la transaction."
+                    ],
+                    pitfalls: "Race condition : Deux requêtes identiques arrivent à la même milliseconde. Il faut une contrainte UNIQUE ou un verrou atomique (SETNX) sur l'Idempotency-Key."
+                }
+            },
+            {
+                id: 'observability',
+                num: '10',
+                title: 'Observability (Observabilité)',
+                subtitle: 'Metrics, Distributed Traces & Logs',
+                icon: `<path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>`,
+                how: "L'observabilité permet de comprendre l'état interne d'un système distribué à partir de ses signaux externes : les Métriques (alertent qu'il y a un problème), les Traces distribuées (montrent quel microservice est lent via TraceID/Spans) et les Logs structurés (expliquent la cause exacte).",
+                useCases: "Diagnostic d'incidents en production (MTTR), suivi des SLO/SLA, profilage de latence inter-services (OpenTelemetry, Prometheus, Grafana, Jaeger, ELK).",
+                tradeoffs: "Collecter 100% des traces et logs verbeux à très haut débit coûte cher en stockage et CPU : on utilise le Tail-Based Sampling (garder 100% des erreurs/lenteurs et 1% du trafic sain).",
+                deepDive: {
+                    variants: [
+                        "Méthode RED (Services) : Rate (débit), Errors (taux d'erreur), Duration (latence P50/P95/P99).",
+                        "Méthode USE (Infrastructure) : Utilization, Saturation, Errors.",
+                        "Propagation de contexte (W3C Traceparent) : Transmet le même trace_id dans les en-têtes HTTP de service en service."
+                    ],
+                    pitfalls: "Faire des logs texte non structurés sans trace_id : impossible de corréler une erreur de base de données avec la requête utilisateur initiale parmi des millions de lignes."
+                }
+            }
+        ];
+
+        // ÉTAT GLOBAL DE L'APPLICATION
+        const state = {
+            activeId: 'lb',
+            viewMode: 'simulator', // 'simulator' | 'theory'
+            // 1. Load Balancing
+            lb: {
+                algo: 'ROUND_ROBIN',
+                rps: 3,
+                rrIdx: 0,
+                wrrIdx: 0,
+                total: 0,
+                dropped: 0,
+                activePackets: [],
+                servers: [
+                    { id: 0, name: 'App-1', weight: 3, active: 0, handled: 0, latency: 18, up: true, color: '#38bdf8' },
+                    { id: 1, name: 'App-2', weight: 2, active: 0, handled: 0, latency: 22, up: true, color: '#34d399' },
+                    { id: 2, name: 'App-3', weight: 1, active: 0, handled: 0, latency: 25, up: true, color: '#a78bfa' }
+                ]
+            },
+            // 2. CDN
+            cdn: {
+                ttl: 12,
+                hits: 0,
+                misses: 0,
+                lastLatency: 0,
+                lastTrace: 'Cliquez sur une région utilisateur pour demander /app.js',
+                activeAnim: null,
+                pops: [
+                    { id: 'eu', name: 'PoP Paris (EU)', region: 'Europe', cached: false, ttlLeft: 0, reqs: 0 },
+                    { id: 'us', name: 'PoP New York (US)', region: 'Amérique', cached: false, ttlLeft: 0, reqs: 0 },
+                    { id: 'ap', name: 'PoP Tokyo (ASIE)', region: 'Asie', cached: false, ttlLeft: 0, reqs: 0 }
+                ]
+            },
+            // 3. Caching
+            caching: {
+                policy: 'LRU',
+                writeStrategy: 'CACHE_ASIDE',
+                auto: false,
+                capacity: 4,
+                slots: [], // { key, val, freq, lastUsed, insertedAt, dirty }
+                db: { 'user:1': 'Alice_v1', 'user:2': 'Bob_v1', 'user:3': 'Chloé_v1', 'user:4': 'David_v1', 'user:5': 'Emma_v1' },
+                hits: 0,
+                misses: 0,
+                lastMsg: 'Cache RAM vide (4 slots). Cliquez sur GET ou SET pour une clé.'
+            },
+            // 4. Rate Limiting
+            ratelimit: {
+                algo: 'TOKEN_BUCKET',
+                capacity: 6,
+                refillRate: 2,
+                tokens: 6,
+                leakyQueue: 0,
+                fixedCount: 0,
+                fixedTimer: 0,
+                slidingLogs: [],
+                continuous: false,
+                ok: 0,
+                blocked: 0,
+                recentEvents: []
+            },
+            // 5. Horizontal Scaling
+            scaling: {
+                rps: 1800,
+                autoScale: true,
+                instances: 2, // 1 à 8 (maxCapacity = 1500 RPS / instance)
+                verticalCapacity: 4000, // Plafond fixe d'une grosse machine
+                scaleCooldown: 0
+            },
+            // 6. Indexing
+            indexing: {
+                mode: 'BTREE', // FULL_SCAN, BTREE, HASH, COMPOSITE
+                queryType: 'EQUAL', // EQUAL (WHERE email = '...') | RANGE (WHERE age > 30)
+                totalRows: 1000000,
+                indexOverheadMs: 0,
+                lastPagesRead: 0,
+                lastExecMs: 0,
+                lastStatus: 'Prêt — Choisissez un type d’index et exécutez une requête.',
+                animStep: -1
+            },
+            // 7. Replication
+            replication: {
+                mode: 'ASYNC', // SYNC | ASYNC
+                lagMs: 900,
+                primaryVersion: 1,
+                primaryName: 'DB-Primary-01',
+                failoverCount: 0,
+                staleReads: 0,
+                cleanReads: 0,
+                lastMsg: 'Cluster synchronisé sur la version v1.',
+                replicas: [
+                    { id: 1, name: 'Replica-EU', version: 1, syncing: false },
+                    { id: 2, name: 'Replica-US', version: 1, syncing: false },
+                    { id: 3, name: 'Replica-ASIA', version: 1, syncing: false }
+                ]
+            },
+            // 8. Message Queues
+            queues: {
+                prodRate: 3,
+                workersCount: 2,
+                failRate: 15, // %
+                maxQueue: 16,
+                queue: [], // { id, retries }
+                dlq: [],
+                processed: 0,
+                dropped: 0,
+                workers: [
+                    { id: 1, busy: false, progress: 0, currentMsg: null },
+                    { id: 2, busy: false, progress: 0, currentMsg: null },
+                    { id: 3, busy: false, progress: 0, currentMsg: null },
+                    { id: 4, busy: false, progress: 0, currentMsg: null },
+                    { id: 5, busy: false, progress: 0, currentMsg: null }
+                ]
+            },
+            // 9. Idempotency
+            idempotency: {
+                enabled: true,
+                currentKey: 'uuid-8f92',
+                accountBalance: 500,
+                totalCharged: 0,
+                httpRequestsCount: 0,
+                dbExecutionsCount: 0,
+                store: {}, // key -> { status, response }
+                logs: []
+            },
+            // 10. Observability
+            observability: {
+                injectSlowDb: false,
+                injectErr500: false,
+                logFilter: 'ALL',
+                totalReqs: 0,
+                errorCount: 0,
+                p99Latency: 45,
+                lastTrace: null,
+                logs: []
+            }
+        };
+
+        // ============================================================================
+        // INITIALISATION & NAVIGATION
+        // ============================================================================
+        function init() {
+            renderSidebar();
+            bindTopControls();
+            selectModule('lb');
+            startSimulationLoop();
+        }
+
+        function renderSidebar() {
+            const list = document.getElementById('modules-list');
+            list.innerHTML = MODULES.map(m => {
+                const active = m.id === state.activeId;
+                return `
+                    <button data-mod="${m.id}" class="mod-nav-item w-full text-left px-3 py-2.5 rounded-xl flex items-center gap-3 transition cursor-pointer border ${
+                        active
+                            ? 'bg-sky-500/12 border-sky-500/40 text-white shadow-sm'
+                            : 'bg-transparent border-transparent text-slate-400 hover:bg-[#090D16] hover:text-slate-200'
+                    }">
+                        <span class="font-mono text-xs font-bold px-1.5 py-0.5 rounded ${active ? 'bg-sky-500 text-slate-950' : 'bg-[#090D16] text-slate-400 border border-[#1E293B]'}">${m.num}</span>
+                        <div class="min-w-0 flex-1">
+                            <div class="text-xs font-semibold truncate ${active ? 'text-sky-300' : 'text-slate-200'}">${m.title}</div>
+                            <div class="text-[10px] text-slate-400 truncate">${m.subtitle}</div>
+                        </div>
+                    </button>
+                `;
+            }).join('');
+
+            list.querySelectorAll('.mod-nav-item').forEach(btn => {
+                btn.onclick = () => {
+                    selectModule(btn.dataset.mod);
+                    document.getElementById('sidebar-nav').classList.add('-translate-x-full');
+                };
+            });
+        }
+
+        function bindTopControls() {
+            document.getElementById('btn-mobile-nav').onclick = () => {
+                document.getElementById('sidebar-nav').classList.toggle('-translate-x-full');
+            };
+
+            document.getElementById('view-sim-btn').onclick = () => switchView('simulator');
+            document.getElementById('view-theory-btn').onclick = () => switchView('theory');
+
+            document.getElementById('btn-reset-module').onclick = () => {
+                resetModuleState(state.activeId);
+                renderActiveModule();
+            };
+        }
+
+        function switchView(mode) {
+            state.viewMode = mode;
+            const simBtn = document.getElementById('view-sim-btn');
+            const thBtn = document.getElementById('view-theory-btn');
+            const simView = document.getElementById('simulator-view');
+            const thView = document.getElementById('theory-view');
+
+            if (mode === 'simulator') {
+                simBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-600 text-white transition cursor-pointer';
+                thBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-slate-200 transition cursor-pointer';
+                simView.classList.remove('hidden');
+                thView.classList.add('hidden');
+            } else {
+                thBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-600 text-white transition cursor-pointer';
+                simBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-slate-200 transition cursor-pointer';
+                thView.classList.remove('hidden');
+                simView.classList.add('hidden');
+                renderTheoryView();
+            }
+        }
+
+        function selectModule(id) {
+            state.activeId = id;
+            renderSidebar();
+            renderActiveModule();
+            if (state.viewMode === 'theory') renderTheoryView();
+        }
+
+        function resetModuleState(id) {
+            if (id === 'lb') {
+                state.lb.rrIdx = 0; state.lb.wrrIdx = 0; state.lb.total = 0; state.lb.dropped = 0; state.lb.activePackets = [];
+                state.lb.servers.forEach(s => { s.active = 0; s.handled = 0; s.up = true; });
+            } else if (id === 'cdn') {
+                state.cdn.hits = 0; state.cdn.misses = 0; state.cdn.lastLatency = 0;
+                state.cdn.pops.forEach(p => { p.cached = false; p.ttlLeft = 0; p.reqs = 0; });
+            } else if (id === 'caching') {
+                state.caching.slots = []; state.caching.hits = 0; state.caching.misses = 0;
+                state.caching.db = { 'user:1': 'Alice_v1', 'user:2': 'Bob_v1', 'user:3': 'Chloé_v1', 'user:4': 'David_v1', 'user:5': 'Emma_v1' };
+                state.caching.lastMsg = 'Cache réinitialisé.';
+            } else if (id === 'ratelimit') {
+                state.ratelimit.tokens = state.ratelimit.capacity; state.ratelimit.leakyQueue = 0;
+                state.ratelimit.fixedCount = 0; state.ratelimit.slidingLogs = [];
+                state.ratelimit.ok = 0; state.ratelimit.blocked = 0; state.ratelimit.recentEvents = [];
+            } else if (id === 'scaling') {
+                state.scaling.rps = 1800; state.scaling.instances = 2; state.scaling.autoScale = true;
+            } else if (id === 'indexing') {
+                state.indexing.totalRows = 1000000; state.indexing.indexOverheadMs = 0;
+                state.indexing.lastPagesRead = 0; state.indexing.lastExecMs = 0; state.indexing.animStep = -1;
+            } else if (id === 'replication') {
+                state.replication.primaryVersion = 1; state.replication.primaryName = 'DB-Primary-01';
+                state.replication.failoverCount = 0; state.replication.staleReads = 0; state.replication.cleanReads = 0;
+                state.replication.replicas = [
+                    { id: 1, name: 'Replica-EU', version: 1, syncing: false },
+                    { id: 2, name: 'Replica-US', version: 1, syncing: false },
+                    { id: 3, name: 'Replica-ASIA', version: 1, syncing: false }
+                ];
+            } else if (id === 'queues') {
+                state.queues.queue = []; state.queues.dlq = []; state.queues.processed = 0; state.queues.dropped = 0;
+                state.queues.workers.forEach(w => { w.busy = false; w.progress = 0; w.currentMsg = null; });
+            } else if (id === 'idempotency') {
+                state.idempotency.accountBalance = 500; state.idempotency.totalCharged = 0;
+                state.idempotency.httpRequestsCount = 0; state.idempotency.dbExecutionsCount = 0;
+                state.idempotency.store = {}; state.idempotency.logs = [];
+                state.idempotency.currentKey = 'uuid-' + Math.floor(1000 + Math.random() * 8999);
+            } else if (id === 'observability') {
+                state.observability.totalReqs = 0; state.observability.errorCount = 0; state.observability.p99Latency = 45;
+                state.observability.lastTrace = null; state.observability.logs = [];
+            }
+        }
+
+        function renderActiveModule() {
+            const mod = MODULES.find(m => m.id === state.activeId);
+            document.getElementById('mod-badge-num').textContent = mod.num;
+            document.getElementById('mod-title').textContent = mod.title;
+            document.getElementById('mod-subtitle').textContent = mod.subtitle;
+
+            // Bloc pédagogique en bas
+            document.getElementById('module-pedagogy-bottom').innerHTML = `
+                <div class="bg-[#111827] border border-[#1E293B] rounded-xl p-4 space-y-1.5">
+                    <div class="text-xs font-bold uppercase tracking-wider text-sky-400">Comment ça marche</div>
+                    <p class="text-xs text-slate-300 leading-relaxed">${mod.how}</p>
+                </div>
+                <div class="bg-[#111827] border border-[#1E293B] rounded-xl p-4 space-y-1.5">
+                    <div class="text-xs font-bold uppercase tracking-wider text-emerald-400">Cas d'usage réels</div>
+                    <p class="text-xs text-slate-300 leading-relaxed">${mod.useCases}</p>
+                </div>
+                <div class="bg-[#111827] border border-[#1E293B] rounded-xl p-4 space-y-1.5">
+                    <div class="text-xs font-bold uppercase tracking-wider text-amber-400">Compromis / Pièges à éviter</div>
+                    <p class="text-xs text-slate-300 leading-relaxed">${mod.tradeoffs}</p>
+                </div>
+            `;
+
+            const handlers = {
+                lb: renderLoadBalancing,
+                cdn: renderCDN,
+                caching: renderCaching,
+                ratelimit: renderRateLimiting,
+                scaling: renderScaling,
+                indexing: renderIndexing,
+                replication: renderReplication,
+                queues: renderQueues,
+                idempotency: renderIdempotency,
+                observability: renderObservability
+            };
+            handlers[state.activeId]();
+        }
+
+        function renderTheoryView() {
+            const mod = MODULES.find(m => m.id === state.activeId);
+            document.getElementById('theory-view').innerHTML = `
+                <div class="bg-[#111827] border border-[#1E293B] rounded-xl p-6 space-y-5">
+                    <div class="flex items-center justify-between border-b border-[#1E293B] pb-4">
+                        <div>
+                            <span class="font-mono text-xs text-sky-400 font-bold">MODULE ${mod.num} / 10</span>
+                            <h2 class="text-xl font-bold text-white mt-0.5">${mod.title} — ${mod.subtitle}</h2>
+                        </div>
+                        <button onclick="switchView('simulator')" class="px-3.5 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold cursor-pointer">
+                            ← Retour au Simulateur
+                        </button>
+                    </div>
+
+                    <div class="space-y-2">
+                        <h3 class="text-sm font-bold text-sky-400 uppercase tracking-wider">1. Principe Architectural</h3>
+                        <p class="text-sm text-slate-300 leading-relaxed">${mod.how}</p>
+                    </div>
+
+                    <div class="space-y-2">
+                        <h3 class="text-sm font-bold text-emerald-400 uppercase tracking-wider">2. Variantes & Implémentations</h3>
+                        <ul class="space-y-2">
+                            ${mod.deepDive.variants.map(v => `
+                                <li class="bg-[#090D16] border border-[#1E293B] rounded-lg p-3 text-xs sm:text-sm text-slate-200">
+                                    • ${v}
+                                </li>
+                            `).join('')}
+                        </ul>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="bg-[#090D16] border border-amber-500/30 rounded-xl p-4 space-y-1.5">
+                            <h3 class="text-xs font-bold text-amber-400 uppercase tracking-wider">3. Arbitrages & Compromis (Trade-offs)</h3>
+                            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">${mod.tradeoffs}</p>
+                        </div>
+                        <div class="bg-[#090D16] border border-rose-500/30 rounded-xl p-4 space-y-1.5">
+                            <h3 class="text-xs font-bold text-rose-400 uppercase tracking-wider">4. Piège classique en Production</h3>
+                            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">${mod.deepDive.pitfalls}</p>
+                        </div>
+                    </div>
+
+                    <div class="bg-[#090D16] border border-[#1E293B] rounded-xl p-4">
+                        <span class="text-xs font-bold text-slate-400 uppercase">Technologies de référence : </span>
+                        <span class="text-xs sm:text-sm font-mono text-sky-300">${mod.useCases}</span>
+                    </div>
+                </div>
+            `;
+        }
+
+        function setKPIs(items) {
+            document.getElementById('module-kpis').innerHTML = items.map(k => `
+                <div class="bg-[#111827] border border-[#1E293B] rounded-xl px-3.5 py-2.5">
+                    <div class="text-[11px] text-slate-400">${k.label}</div>
+                    <div class="font-mono font-bold text-sm sm:text-base ${k.color} mt-0.5">${k.value}</div>
+                </div>
+            `).join('');
+        }
+
+        // ============================================================================
+        // MODULE 01 : LOAD BALANCING
+        // ============================================================================
+        function dispatchLbRequest(clientIp = null) {
+            const lb = state.lb;
+            const healthy = lb.servers.filter(s => s.up);
+            if (healthy.length === 0) {
+                lb.dropped++;
+                updateLbStage();
+                return;
+            }
+            let target = healthy[0];
+            if (lb.algo === 'ROUND_ROBIN') {
+                target = healthy[lb.rrIdx % healthy.length];
+                lb.rrIdx++;
+            } else if (lb.algo === 'WEIGHTED_RR') {
+                const pool = [];
+                healthy.forEach(s => { for (let i = 0; i < s.weight; i++) pool.push(s); });
+                target = pool[lb.wrrIdx % pool.length];
+                lb.wrrIdx++;
+            } else if (lb.algo === 'LEAST_CONN') {
+                target = healthy.reduce((min, s) => s.active < min.active ? s : min, healthy[0]);
+            } else if (lb.algo === 'IP_HASH') {
+                const ip = clientIp || ['192.168.1.10', '10.0.0.21', '172.16.4.8'][Math.floor(Math.random() * 3)];
+                const sum = ip.split('.').reduce((a, b) => a + parseInt(b, 10), 0);
+                target = healthy[sum % healthy.length];
+            }
+
+            lb.total++;
+            target.active++;
+            target.handled++;
+            lb.activePackets.push({ id: Date.now() + Math.random(), serverId: target.id, color: target.color });
+            setTimeout(() => {
+                if (target.active > 0) target.active--;
+                lb.activePackets.shift();
+                if (state.activeId === 'lb') updateLbStage();
+            }, 750);
+            if (state.activeId === 'lb') updateLbStage();
+        }
+
+        function renderLoadBalancing() {
+            const lb = state.lb;
+            document.getElementById('module-controls').innerHTML = `
+                <div class="flex flex-wrap items-center gap-3">
+                    <select id="lb-algo-sel" class="bg-[#090D16] border border-[#1E293B] rounded-lg px-3 py-1.5 text-xs text-white">
+                        <option value="ROUND_ROBIN" ${lb.algo === 'ROUND_ROBIN' ? 'selected' : ''}>Round Robin (Tour à tour)</option>
+                        <option value="WEIGHTED_RR" ${lb.algo === 'WEIGHTED_RR' ? 'selected' : ''}>Weighted Round Robin (Poids 3 / 2 / 1)</option>
+                        <option value="LEAST_CONN" ${lb.algo === 'LEAST_CONN' ? 'selected' : ''}>Least Connections (Moins de connexions)</option>
+                        <option value="IP_HASH" ${lb.algo === 'IP_HASH' ? 'selected' : ''}>IP Hash (Session Affinity)</option>
+                    </select>
+                    <div class="flex items-center gap-2 bg-[#090D16] border border-[#1E293B] px-3 py-1.5 rounded-lg">
+                        <span class="text-xs text-slate-400">Trafic (RPS) :</span>
+                        <input id="lb-rps-rng" type="range" min="0" max="12" value="${lb.rps}" class="w-24 accent-sky-500 cursor-pointer">
+                        <span id="lb-rps-lbl" class="font-mono text-xs text-sky-400 font-bold">${lb.rps} req/s</span>
+                    </div>
+                    <button id="lb-one-req" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold cursor-pointer">
+                        + Envoyer 1 requête
+                    </button>
+                </div>
+            `;
+            document.getElementById('lb-algo-sel').onchange = e => { lb.algo = e.target.value; updateLbStage(); };
+            document.getElementById('lb-rps-rng').oninput = e => {
+                lb.rps = parseInt(e.target.value, 10);
+                document.getElementById('lb-rps-lbl').textContent = `${lb.rps} req/s`;
+            };
+            document.getElementById('lb-one-req').onclick = () => dispatchLbRequest();
+            updateLbStage();
+        }
+
+        function updateLbStage() {
+            const lb = state.lb;
+            const upCount = lb.servers.filter(s => s.up).length;
+            const totalActive = lb.servers.reduce((acc, s) => acc + s.active, 0);
+
+            setKPIs([
+                { label: 'Serveurs Actifs (Health Check)', value: `${upCount} / 3`, color: upCount === 3 ? 'text-emerald-400' : 'text-amber-400' },
+                { label: 'Requêtes Routées', value: lb.total, color: 'text-sky-400' },
+                { label: 'Connexions Actives', value: totalActive, color: 'text-purple-400' },
+                { label: 'Requêtes Rejetées (503)', value: lb.dropped, color: lb.dropped > 0 ? 'text-rose-400' : 'text-slate-300' }
+            ]);
+
+            const stage = document.getElementById('module-stage');
+            stage.innerHTML = `
+                <div class="flex flex-col md:flex-row items-center justify-between gap-6 my-auto">
+                    <!-- Clients -->
+                    <div class="bg-[#090D16] border border-[#1E293B] rounded-xl p-4 text-center w-full md:w-40 shrink-0">
+                        <div class="text-xs font-bold text-slate-200">Clients HTTP</div>
+                        <div class="font-mono text-xs text-sky-400 mt-1">${lb.rps} req/s</div>
+                        <div class="text-[10px] text-slate-400 mt-1">Flux entrant</div>
+                    </div>
+
+                    <!-- Load Balancer -->
+                    <div class="bg-[#090D16] border-2 border-sky-500/60 rounded-xl p-4 text-center w-full md:w-48 shrink-0 shadow-[0_0_20px_rgba(56,189,248,0.12)]">
+                        <div class="text-xs font-bold text-sky-300">Load Balancer (L7)</div>
+                        <div class="font-mono text-[11px] bg-sky-500/15 text-sky-300 px-2 py-0.5 rounded mt-1.5 inline-block">${lb.algo}</div>
+                        <div class="mt-2 h-4 flex items-center justify-center gap-1">
+                            ${lb.activePackets.slice(-5).map(p => `<span class="w-2.5 h-2.5 rounded-full packet-glow" style="background:${p.color}"></span>`).join('')}
+                        </div>
+                    </div>
+
+                    <!-- Serveurs Applicatifs -->
+                    <div class="flex-1 w-full space-y-2.5">
+                        ${lb.servers.map((s, idx) => {
+                            const share = lb.total > 0 ? Math.round((s.handled / lb.total) * 100) : 0;
+                            const hasPacket = lb.activePackets.some(p => p.serverId === s.id);
+                            return `
+                                <div class="bg-[#090D16] border ${!s.up ? 'border-rose-500/50 opacity-60' : hasPacket ? 'border-sky-400' : 'border-[#1E293B]'} rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition">
+                                    <div class="space-y-1 flex-1">
+                                        <div class="flex items-center gap-2">
+                                            <span class="w-2.5 h-2.5 rounded-full" style="background:${s.up ? s.color : '#ef4444'}"></span>
+                                            <span class="font-bold text-xs text-white">${s.name}</span>
+                                            <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#111827] text-slate-300 border border-[#1E293B]">Poids: ${s.weight}</span>
+                                            <span class="text-[10px] font-mono text-slate-400">Latence: ${s.latency + s.active * 4}ms</span>
+                                        </div>
+                                        <div class="flex items-center gap-3 text-[11px] font-mono">
+                                            <span class="text-slate-400">Actives: <strong class="text-white">${s.active}</strong></span>
+                                            <span class="text-slate-400">Total: <strong class="text-sky-400">${s.handled} (${share}%)</strong></span>
+                                        </div>
+                                        <div class="w-full h-1.5 bg-[#111827] rounded-full overflow-hidden">
+                                            <div class="h-full transition-all duration-200" style="width:${share}%; background:${s.color}"></div>
+                                        </div>
+                                    </div>
+                                    <button onclick="toggleLbNode(${idx})" class="px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer shrink-0 ${
+                                        s.up ? 'bg-rose-500/15 text-rose-300 border border-rose-500/30 hover:bg-rose-500/25' : 'bg-emerald-600/20 text-emerald-300 border border-emerald-500/30'
+                                    }">
+                                        ${s.up ? 'Couper' : 'Rallumer'}
+                                    </button>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                </div>
+            `;
+        }
+        window.toggleLbNode = idx => { state.lb.servers[idx].up = !state.lb.servers[idx].up; state.lb.servers[idx].active = 0; updateLbStage(); };
+
+        // ============================================================================
+        // MODULE 02 : CDN (CONTENT DELIVERY NETWORK)
+        // ============================================================================
+        window.requestCdnRegion = function(popId) {
+            const cdn = state.cdn;
+            const pop = cdn.pops.find(p => p.id === popId);
+            pop.reqs++;
+
+            if (pop.cached && pop.ttlLeft > 0) {
+                cdn.hits++;
+                cdn.lastLatency = 12;
+                cdn.lastTrace = `EDGE HIT (${pop.name}) : /video.mp4 servi depuis le cache local en 12 ms (TTL restant: ${pop.ttlLeft}s).`;
+                cdn.activeAnim = { popId, type: 'HIT' };
+            } else {
+                cdn.misses++;
+                cdn.lastLatency = 185;
+                pop.cached = true;
+                pop.ttlLeft = cdn.ttl;
+                cdn.lastTrace = `ORIGIN MISS (${pop.name}) : Requête transmise au Serveur d'Origine (185 ms), puis mise en cache Edge pour ${cdn.ttl}s.`;
+                cdn.activeAnim = { popId, type: 'MISS' };
+            }
+            updateCdnStage();
+        };
+
+        function renderCDN() {
+            const cdn = state.cdn;
+            document.getElementById('module-controls').innerHTML = `
+                <div class="flex flex-wrap items-center gap-3">
+                    <div class="flex items-center gap-2 bg-[#090D16] border border-[#1E293B] px-3 py-1.5 rounded-lg">
+                        <span class="text-xs text-slate-400">TTL Cache Edge :</span>
+                        <input id="cdn-ttl-rng" type="range" min="5" max="30" value="${cdn.ttl}" class="w-24 accent-sky-500 cursor-pointer">
+                        <span id="cdn-ttl-lbl" class="font-mono text-xs text-sky-400 font-bold">${cdn.ttl}s</span>
+                    </div>
+                    <button id="cdn-purge" class="px-3 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 text-xs font-semibold cursor-pointer">
+                        Purger le Cache CDN
+                    </button>
+                </div>
+            `;
+            document.getElementById('cdn-ttl-rng').oninput = e => {
+                cdn.ttl = parseInt(e.target.value, 10);
+                document.getElementById('cdn-ttl-lbl').textContent = `${cdn.ttl}s`;
+            };
+            document.getElementById('cdn-purge').onclick = () => {
+                cdn.pops.forEach(p => { p.cached = false; p.ttlLeft = 0; });
+                cdn.lastTrace = 'PURGE GLOBALE : Tous les PoP Edge ont été vidés.';
+                cdn.activeAnim = null;
+                updateCdnStage();
+            };
+            updateCdnStage();
+        }
+
+        function updateCdnStage() {
+            const cdn = state.cdn;
+            const total = cdn.hits + cdn.misses;
+            const hitRatio = total > 0 ? Math.round((cdn.hits / total) * 100) : 0;
+
+            setKPIs([
+                { label: 'Dernière Latence', value: cdn.lastLatency ? `${cdn.lastLatency} ms` : '—', color: cdn.lastLatency === 12 ? 'text-emerald-400' : 'text-amber-400' },
+                { label: 'Edge HIT / Origin MISS', value: `${cdn.hits} / ${cdn.misses}`, color: 'text-sky-400' },
+                { label: 'Offload Origine (Hit Rate)', value: `${hitRatio}%`, color: 'text-emerald-400' },
+                { label: 'TTL Configuré', value: `${cdn.ttl} sec`, color: 'text-purple-400' }
+            ]);
+
+            document.getElementById('module-stage').innerHTML = `
+                <div class="space-y-4 my-auto">
+                    <div class="bg-[#090D16] border border-sky-500/30 rounded-lg px-3.5 py-2 font-mono text-xs text-sky-300">
+                        > ${cdn.lastTrace}
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        ${cdn.pops.map(p => {
+                            const isAnim = cdn.activeAnim?.popId === p.id;
+                            return `
+                                <div class="bg-[#090D16] border-2 ${isAnim ? (cdn.activeAnim.type === 'HIT' ? 'border-emerald-500' : 'border-amber-500') : 'border-[#1E293B]'} rounded-xl p-4 flex flex-col justify-between gap-3">
+                                    <div>
+                                        <div class="flex items-center justify-between">
+                                            <span class="text-xs font-bold text-white">Utilisateurs ${p.region}</span>
+                                            <span class="font-mono text-[10px] px-2 py-0.5 rounded ${p.cached ? 'bg-emerald-500/15 text-emerald-400' : 'bg-slate-800 text-slate-400'}">
+                                                ${p.cached ? `CACHED (${p.ttlLeft}s)` : 'VIDE'}
+                                            </span>
+                                        </div>
+                                        <div class="text-xs text-sky-400 font-semibold mt-2">${p.name}</div>
+                                        <div class="w-full h-1.5 bg-[#111827] rounded-full overflow-hidden mt-2">
+                                            <div class="h-full bg-emerald-400 transition-all duration-300" style="width:${p.cached ? Math.round((p.ttlLeft / cdn.ttl) * 100) : 0}%"></div>
+                                        </div>
+                                    </div>
+                                    <button onclick="requestCdnRegion('${p.id}')" class="w-full py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold cursor-pointer">
+                                        Demander /app.js (${p.region})
+                                    </button>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+
+                    <div class="bg-[#090D16] border border-amber-500/40 rounded-xl p-3.5 flex items-center justify-between">
+                        <div>
+                            <div class="text-xs font-bold text-amber-300">Serveur d'Origine (Data Center Central)</div>
+                            <div class="text-[11px] text-slate-400">Sollicité uniquement lors d'un Origin MISS (Latence ~185 ms)</div>
+                        </div>
+                        <span class="font-mono text-xs text-amber-400 font-bold">Requêtes Origine : ${cdn.misses}</span>
+                    </div>
+                </div>
+            `;
+        }
+
+        // ============================================================================
+        // MODULE 03 : CACHING (4 SLOTS, LRU/LFU/FIFO, CACHE-ASIDE / WRITE-THROUGH / WRITE-BEHIND)
+        // ============================================================================
+        window.cacheGet = function(key) {
+            const c = state.caching;
+            const now = Date.now();
+            const found = c.slots.find(s => s.key === key);
+            if (found) {
+                c.hits++;
+                found.freq++;
+                found.lastUsed = now;
+                c.lastMsg = `CACHE HIT [${key} = ${found.val}] (1 ms) — Fréquence: ${found.freq}`;
+            } else {
+                c.misses++;
+                const val = c.db[key];
+                insertCacheSlot(key, val, false);
+                c.lastMsg = `CACHE MISS [${key}] -> Lecture DB (55 ms) + insertion en RAM (${c.policy}).`;
+            }
+            updateCachingStage();
+        };
+
+        window.cacheSet = function(key) {
+            const c = state.caching;
+            const base = c.db[key].split('_')[0];
+            const nextVer = parseInt(c.db[key].split('_v')[1], 10) + 1;
+            const newVal = `${base}_v${nextVer}`;
+
+            if (c.writeStrategy === 'CACHE_ASIDE') {
+                c.db[key] = newVal;
+                c.slots = c.slots.filter(s => s.key !== key);
+                c.lastMsg = `WRITE (Cache-Aside) : DB mise à jour (${newVal}) + entrée cache invalidée.`;
+            } else if (c.writeStrategy === 'WRITE_THROUGH') {
+                c.db[key] = newVal;
+                insertCacheSlot(key, newVal, false);
+                c.lastMsg = `WRITE-THROUGH : Écriture synchrone Cache + DB (${newVal}).`;
+            } else {
+                insertCacheSlot(key, newVal, true);
+                c.lastMsg = `WRITE-BEHIND : Écriture instantanée en RAM (${newVal}), flush DB différé.`;
+            }
+            updateCachingStage();
+        };
+
+        function getVictimIndex() {
+            const c = state.caching;
+            if (c.slots.length < c.capacity) return -1;
+            if (c.policy === 'LRU') {
+                return c.slots.reduce((minI, item, i, arr) => item.lastUsed < arr[minI].lastUsed ? i : minI, 0);
+            }
+            if (c.policy === 'LFU') {
+                return c.slots.reduce((minI, item, i, arr) => item.freq < arr[minI].freq ? i : minI, 0);
+            }
+            return 0; // FIFO
+        }
+
+        function insertCacheSlot(key, val, dirty) {
+            const c = state.caching;
+            const now = Date.now();
+            const idx = c.slots.findIndex(s => s.key === key);
+            if (idx !== -1) {
+                c.slots[idx].val = val;
+                c.slots[idx].freq++;
+                c.slots[idx].lastUsed = now;
+                c.slots[idx].dirty = dirty;
+                return;
+            }
+            if (c.slots.length >= c.capacity) {
+                const victim = getVictimIndex();
+                if (victim !== -1) c.slots.splice(victim, 1);
+            }
+            c.slots.push({ key, val, freq: 1, lastUsed: now, insertedAt: now, dirty });
+        }
+
+        function renderCaching() {
+            const c = state.caching;
+            document.getElementById('module-controls').innerHTML = `
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <select id="cache-pol" class="bg-[#090D16] border border-[#1E293B] rounded-lg px-2.5 py-1.5 text-xs text-white">
+                        <option value="LRU" ${c.policy === 'LRU' ? 'selected' : ''}>Éviction : LRU (Least Recently Used)</option>
+                        <option value="LFU" ${c.policy === 'LFU' ? 'selected' : ''}>Éviction : LFU (Least Frequently Used)</option>
+                        <option value="FIFO" ${c.policy === 'FIFO' ? 'selected' : ''}>Éviction : FIFO (Premier entré)</option>
+                    </select>
+                    <select id="cache-wr" class="bg-[#090D16] border border-[#1E293B] rounded-lg px-2.5 py-1.5 text-xs text-white">
+                        <option value="CACHE_ASIDE" ${c.writeStrategy === 'CACHE_ASIDE' ? 'selected' : ''}>Écriture : Cache-Aside</option>
+                        <option value="WRITE_THROUGH" ${c.writeStrategy === 'WRITE_THROUGH' ? 'selected' : ''}>Écriture : Write-Through</option>
+                        <option value="WRITE_BEHIND" ${c.writeStrategy === 'WRITE_BEHIND' ? 'selected' : ''}>Écriture : Write-Behind</option>
+                    </select>
+                    <button id="cache-auto-btn" class="px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer border ${c.auto ? 'bg-emerald-600 text-white border-emerald-500' : 'bg-[#090D16] text-slate-300 border-[#1E293B]'}">
+                        Flux Auto : ${c.auto ? 'ON' : 'OFF'}
+                    </button>
+                </div>
+            `;
+            document.getElementById('cache-pol').onchange = e => { c.policy = e.target.value; updateCachingStage(); };
+            document.getElementById('cache-wr').onchange = e => { c.writeStrategy = e.target.value; updateCachingStage(); };
+            document.getElementById('cache-auto-btn').onclick = () => { c.auto = !c.auto; renderCaching(); };
+            updateCachingStage();
+        }
+
+        function updateCachingStage() {
+            const c = state.caching;
+            const total = c.hits + c.misses;
+            const ratio = total > 0 ? Math.round((c.hits / total) * 100) : 0;
+            const victimIdx = getVictimIndex();
+
+            setKPIs([
+                { label: 'Hit Rate %', value: `${ratio}%`, color: 'text-emerald-400' },
+                { label: 'Cache Hits', value: c.hits, color: 'text-sky-400' },
+                { label: 'Cache Misses', value: c.misses, color: 'text-amber-400' },
+                { label: 'Occupation RAM', value: `${c.slots.length} / 4 slots`, color: 'text-purple-400' }
+            ]);
+
+            const keys = Object.keys(c.db);
+            document.getElementById('module-stage').innerHTML = `
+                <div class="space-y-4 my-auto">
+                    <div class="bg-[#090D16] border border-sky-500/30 rounded-lg px-3.5 py-2 font-mono text-xs text-sky-300">
+                        > ${c.lastMsg}
+                    </div>
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                        <div class="bg-[#090D16] border border-[#1E293B] rounded-xl p-3.5 space-y-2">
+                            <div class="text-xs font-bold text-slate-200">Requêtes Clés</div>
+                            ${keys.map(k => `
+                                <div class="flex items-center justify-between bg-[#111827] border border-[#1E293B] px-2.5 py-1.5 rounded-lg">
+                                    <span class="font-mono text-xs text-slate-200">${k}</span>
+                                    <div class="flex gap-1.5">
+                                        <button onclick="cacheGet('${k}')" class="px-2 py-0.5 rounded bg-sky-500/20 hover:bg-sky-500/35 text-sky-300 text-[11px] font-bold cursor-pointer">GET</button>
+                                        <button onclick="cacheSet('${k}')" class="px-2 py-0.5 rounded bg-amber-500/20 hover:bg-amber-500/35 text-amber-300 text-[11px] font-bold cursor-pointer">SET</button>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+
+                        <div class="bg-[#090D16] border-2 border-sky-500/40 rounded-xl p-3.5 space-y-2">
+                            <div class="flex justify-between items-center">
+                                <span class="text-xs font-bold text-sky-300">Cache RAM (4 Slots)</span>
+                                <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-sky-500/15 text-sky-300">${c.policy}</span>
+                            </div>
+                            ${[0, 1, 2, 3].map(idx => {
+                                const slot = c.slots[idx];
+                                const isVictim = idx === victimIdx;
+                                if (!slot) {
+                                    return `<div class="border border-dashed border-[#1E293B] rounded-lg p-2.5 text-center font-mono text-[11px] text-slate-500">Slot #${idx + 1} — Libre</div>`;
+                                }
+                                return `
+                                    <div class="bg-[#111827] border ${isVictim ? 'border-rose-500/70' : 'border-[#1E293B]'} rounded-lg p-2.5 flex items-center justify-between">
+                                        <div>
+                                            <div class="font-mono text-xs font-bold text-white">${slot.key} <span class="text-slate-400 font-normal">→ ${slot.val}</span></div>
+                                            <div class="text-[10px] font-mono text-slate-400">Freq: ${slot.freq} ${slot.dirty ? '• <span class="text-amber-400">Dirty</span>' : ''}</div>
+                                        </div>
+                                        ${isVictim ? '<span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300">Victime éviction</span>' : ''}
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+
+                        <div class="bg-[#090D16] border border-[#1E293B] rounded-xl p-3.5 space-y-2">
+                            <div class="text-xs font-bold text-purple-300">Base de Données (Disque)</div>
+                            ${keys.map(k => `
+                                <div class="flex justify-between bg-[#111827] border border-[#1E293B] px-2.5 py-1.5 rounded-lg font-mono text-xs">
+                                    <span class="text-slate-400">${k}</span>
+                                    <span class="text-slate-200">${c.db[k]}</span>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // ============================================================================
+        // MODULE 04 : RATE LIMITING
+        // ============================================================================
+        function triggerRateLimit(count) {
+            const rl = state.ratelimit;
+            for (let i = 0; i < count; i++) {
+                let allowed = false;
+                if (rl.algo === 'TOKEN_BUCKET') {
+                    if (rl.tokens >= 1) { rl.tokens -= 1; allowed = true; }
+                } else if (rl.algo === 'LEAKY_BUCKET') {
+                    if (rl.leakyQueue < rl.capacity) { rl.leakyQueue += 1; allowed = true; }
+                } else if (rl.algo === 'FIXED_WINDOW') {
+                    if (rl.fixedCount < rl.capacity) { rl.fixedCount += 1; allowed = true; }
+                } else {
+                    const now = Date.now();
+                    rl.slidingLogs = rl.slidingLogs.filter(t => now - t < 4000);
+                    if (rl.slidingLogs.length < rl.capacity) { rl.slidingLogs.push(now); allowed = true; }
+                }
+
+                if (allowed) rl.ok++; else rl.blocked++;
+                rl.recentEvents.unshift({ ok: allowed, time: new Date().toLocaleTimeString().split(' ')[0] });
+                if (rl.recentEvents.length > 18) rl.recentEvents.pop();
+            }
+            if (state.activeId === 'ratelimit') updateRateLimitStage();
+        }
+
+        function renderRateLimiting() {
+            const rl = state.ratelimit;
+            document.getElementById('module-controls').innerHTML = `
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <select id="rl-algo-sel" class="bg-[#090D16] border border-[#1E293B] rounded-lg px-2.5 py-1.5 text-xs text-white">
+                        <option value="TOKEN_BUCKET" ${rl.algo === 'TOKEN_BUCKET' ? 'selected' : ''}>Token Bucket</option>
+                        <option value="LEAKY_BUCKET" ${rl.algo === 'LEAKY_BUCKET' ? 'selected' : ''}>Leaky Bucket</option>
+                        <option value="FIXED_WINDOW" ${rl.algo === 'FIXED_WINDOW' ? 'selected' : ''}>Fixed Window</option>
+                        <option value="SLIDING_WINDOW" ${rl.algo === 'SLIDING_WINDOW' ? 'selected' : ''}>Sliding Window Log</option>
+                    </select>
+                    <div class="flex items-center gap-2 bg-[#090D16] border border-[#1E293B] px-2.5 py-1.5 rounded-lg">
+                        <span class="text-xs text-slate-400">Capacité :</span>
+                        <input id="rl-cap-rng" type="range" min="4" max="15" value="${rl.capacity}" class="w-20 accent-sky-500 cursor-pointer">
+                        <span id="rl-cap-lbl" class="font-mono text-xs text-sky-400 font-bold">${rl.capacity}</span>
+                    </div>
+                    <button id="rl-btn-1" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold cursor-pointer">Envoyer 1 Requête</button>
+                    <button id="rl-btn-8" class="px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 text-xs font-semibold cursor-pointer">Rafale (Burst x8)</button>
+                    <button id="rl-btn-cont" class="px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer ${rl.continuous ? 'bg-emerald-600 text-white border-emerald-500' : 'bg-[#090D16] text-slate-300 border-[#1E293B]'}">
+                        Trafic continu : ${rl.continuous ? 'ON' : 'OFF'}
+                    </button>
+                </div>
+            `;
+            document.getElementById('rl-algo-sel').onchange = e => { rl.algo = e.target.value; updateRateLimitStage(); };
+            document.getElementById('rl-cap-rng').oninput = e => {
+                rl.capacity = parseInt(e.target.value, 10);
+                rl.tokens = Math.min(rl.tokens, rl.capacity);
+                document.getElementById('rl-cap-lbl').textContent = rl.capacity;
+                updateRateLimitStage();
+            };
+            document.getElementById('rl-btn-1').onclick = () => triggerRateLimit(1);
+            document.getElementById('rl-btn-8').onclick = () => triggerRateLimit(8);
+            document.getElementById('rl-btn-cont').onclick = () => { rl.continuous = !rl.continuous; renderRateLimiting(); };
+            updateRateLimitStage();
+        }
+
+        function updateRateLimitStage() {
+            const rl = state.ratelimit;
+            let fillPct = 0;
+            let gaugeTitle = '';
+            if (rl.algo === 'TOKEN_BUCKET') {
+                fillPct = (rl.tokens / rl.capacity) * 100;
+                gaugeTitle = `Jetons disponibles : ${rl.tokens.toFixed(1)} / ${rl.capacity}`;
+            } else if (rl.algo === 'LEAKY_BUCKET') {
+                fillPct = (rl.leakyQueue / rl.capacity) * 100;
+                gaugeTitle = `File d'attente : ${rl.leakyQueue.toFixed(1)} / ${rl.capacity}`;
+            } else if (rl.algo === 'FIXED_WINDOW') {
+                fillPct = (rl.fixedCount / rl.capacity) * 100;
+                gaugeTitle = `Fenêtre fixe : ${rl.fixedCount} / ${rl.capacity} req`;
+            } else {
+                const now = Date.now();
+                const cnt = rl.slidingLogs.filter(t => now - t < 4000).length;
+                fillPct = (cnt / rl.capacity) * 100;
+                gaugeTitle = `Logs (4s glissantes) : ${cnt} / ${rl.capacity}`;
+            }
+
+            setKPIs([
+                { label: '200 OK (Acceptées)', value: rl.ok, color: 'text-emerald-400' },
+                { label: '429 Too Many Requests', value: rl.blocked, color: rl.blocked > 0 ? 'text-rose-400' : 'text-slate-300' },
+                { label: 'Algorithme Actif', value: rl.algo, color: 'text-sky-400' },
+                { label: 'Taux Rechargement', value: `${rl.refillRate} req/s`, color: 'text-amber-400' }
+            ]);
+
+            document.getElementById('module-stage').innerHTML = `
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-center my-auto">
+                    <div class="bg-[#090D16] border border-[#1E293B] rounded-xl p-5 flex flex-col items-center gap-3">
+                        <div class="text-xs font-bold uppercase text-sky-400">${rl.algo.replace('_', ' ')}</div>
+                        <div class="w-32 h-44 border-2 border-slate-600 border-t-0 rounded-b-2xl bg-[#111827] relative overflow-hidden flex items-end">
+                            <div class="w-full transition-all duration-150 ${rl.algo === 'TOKEN_BUCKET' ? 'bg-sky-500/40 border-t-2 border-sky-400' : 'bg-amber-500/40 border-t-2 border-amber-400'}" style="height:${fillPct}%"></div>
+                            <span class="absolute inset-0 flex items-center justify-center font-mono font-bold text-base text-white">${Math.round(fillPct)}%</span>
+                        </div>
+                        <div class="font-mono text-xs text-slate-300">${gaugeTitle}</div>
+                    </div>
+
+                    <div class="bg-[#090D16] border border-[#1E293B] rounded-xl p-5 space-y-3 h-full flex flex-col justify-between">
+                        <div>
+                            <div class="text-xs font-bold text-white">Flux des Requêtes Récentes</div>
+                            <p class="text-[11px] text-slate-400 mt-0.5">Vert = 200 OK • Rouge = 429 Rejeté</p>
+                        </div>
+                        <div class="flex flex-wrap gap-2 py-4">
+                            ${rl.recentEvents.map(ev => `
+                                <span class="px-2.5 py-1 rounded font-mono text-xs font-bold ${ev.ok ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-rose-500/20 text-rose-300 border border-rose-500/40'}">
+                                    ${ev.ok ? '200 OK' : '429'}
+                                </span>
+                            `).join('')}
+                            ${rl.recentEvents.length === 0 ? '<span class="text-xs text-slate-500">Aucune requête émise.</span>' : ''}
+                        </div>
+                        <div class="text-[11px] text-slate-400 border-t border-[#1E293B] pt-2">
+                            Testez une <strong>Rafale (Burst x8)</strong> pour observer comment Token Bucket absorbe le pic tandis que les fenêtres bloquent l'excédent.
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // ============================================================================
+        // MODULE 05 : HORIZONTAL SCALING
+        // ============================================================================
+        function renderScaling() {
+            const sc = state.scaling;
+            document.getElementById('module-controls').innerHTML = `
+                <div class="flex flex-wrap items-center gap-3">
+                    <div class="flex items-center gap-2 bg-[#090D16] border border-[#1E293B] px-3 py-1.5 rounded-lg">
+                        <span class="text-xs text-slate-400">Charge Utilisateurs :</span>
+                        <input id="sc-rps-rng" type="range" min="100" max="10000" step="100" value="${sc.rps}" class="w-32 accent-sky-500 cursor-pointer">
+                        <span id="sc-rps-lbl" class="font-mono text-xs text-sky-400 font-bold">${sc.rps} req/s</span>
+                    </div>
+                    <button id="sc-auto-btn" class="px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer ${sc.autoScale ? 'bg-emerald-600 text-white border-emerald-500' : 'bg-[#090D16] text-slate-300 border-[#1E293B]'}">
+                        Auto-Scaling (CPU > 75%) : ${sc.autoScale ? 'ON' : 'OFF'}
+                    </button>
+                    <button id="sc-add" class="px-2.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold cursor-pointer">+1 Instance</button>
+                    <button id="sc-rem" class="px-2.5 py-1.5 rounded-lg bg-[#090D16] hover:bg-slate-800 border border-[#1E293B] text-xs text-slate-300 cursor-pointer">-1 Instance</button>
+                </div>
+            `;
+            document.getElementById('sc-rps-rng').oninput = e => {
+                sc.rps = parseInt(e.target.value, 10);
+                document.getElementById('sc-rps-lbl').textContent = `${sc.rps} req/s`;
+                updateScalingStage();
+            };
+            document.getElementById('sc-auto-btn').onclick = () => { sc.autoScale = !sc.autoScale; renderScaling(); };
+            document.getElementById('sc-add').onclick = () => { if (sc.instances < 8) { sc.instances++; updateScalingStage(); } };
+            document.getElementById('sc-rem').onclick = () => { if (sc.instances > 1) { sc.instances--; updateScalingStage(); } };
+            updateScalingStage();
+        }
+
+        function updateScalingStage() {
+            const sc = state.scaling;
+            const vertCpu = Math.min(100, Math.round((sc.rps / sc.verticalCapacity) * 100));
+            const vertSaturated = sc.rps > sc.verticalCapacity;
+
+            const horizCapPerNode = 1400;
+            const horizCpu = Math.min(100, Math.round((sc.rps / (sc.instances * horizCapPerNode)) * 100));
+            const horizLatency = horizCpu > 85 ? 240 : Math.round(18 + horizCpu * 0.4);
+
+            setKPIs([
+                { label: 'Charge Entrante', value: `${sc.rps} req/s`, color: 'text-sky-400' },
+                { label: 'Instances Horizontales', value: `${sc.instances} / 8 actifs`, color: 'text-emerald-400' },
+                { label: 'CPU Moyen (Scale-Out)', value: `${horizCpu}%`, color: horizCpu > 80 ? 'text-rose-400' : 'text-emerald-400' },
+                { label: 'Latence Globale', value: `${horizLatency} ms`, color: horizLatency > 100 ? 'text-rose-400' : 'text-sky-400' }
+            ]);
+
+            document.getElementById('module-stage').innerHTML = `
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 my-auto">
+                    <!-- Vertical Scaling -->
+                    <div class="bg-[#090D16] border-2 ${vertSaturated ? 'border-rose-500/70' : 'border-[#1E293B]'} rounded-xl p-4 space-y-3">
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs font-bold text-slate-200">Vertical Scaling (Scale-Up • 1 Serveur)</span>
+                            <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/30">SPOF (Point unique de panne)</span>
+                        </div>
+                        <div class="bg-[#111827] border border-[#1E293B] rounded-xl p-4 space-y-2">
+                            <div class="flex justify-between text-xs font-mono">
+                                <span>Serveur Monolithique (Max 4000 req/s)</span>
+                                <span class="${vertSaturated ? 'text-rose-400 font-bold' : 'text-amber-300'}">${vertCpu}% CPU</span>
+                            </div>
+                            <div class="w-full h-3 bg-[#090D16] rounded-full overflow-hidden">
+                                <div class="h-full transition-all duration-200 ${vertSaturated ? 'bg-rose-500' : 'bg-amber-400'}" style="width:${vertCpu}%"></div>
+                            </div>
+                            <div class="text-[11px] ${vertSaturated ? 'text-rose-400 font-semibold' : 'text-slate-400'}">
+                                ${vertSaturated ? '⚠️ SATURATION MATÉRIELLE : Plafond atteint, erreurs 504 et coût exponentiel !' : 'Fonctionne tant que le trafic reste sous le plafond matériel.'}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Horizontal Scaling -->
+                    <div class="bg-[#090D16] border-2 border-emerald-500/40 rounded-xl p-4 space-y-3">
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs font-bold text-emerald-300">Horizontal Scaling (Scale-Out • Stateless)</span>
+                            <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300">Haute Disponibilité</span>
+                        </div>
+                        <div class="grid grid-cols-4 gap-2">
+                            ${[1, 2, 3, 4, 5, 6, 7, 8].map(n => {
+                                const active = n <= sc.instances;
+                                return `
+                                    <div class="rounded-lg p-2.5 border text-center transition ${active ? 'bg-[#111827] border-emerald-500/50' : 'bg-[#090D16] border-[#1E293B] opacity-35'}">
+                                        <div class="font-mono text-[11px] font-bold ${active ? 'text-white' : 'text-slate-500'}">Node-${n}</div>
+                                        <div class="text-[10px] font-mono mt-1 ${active ? (horizCpu > 80 ? 'text-rose-400' : 'text-emerald-400') : 'text-slate-600'}">
+                                            ${active ? `${horizCpu}%` : 'OFF'}
+                                        </div>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // ============================================================================
+        // MODULE 06 : INDEXING (INDEXATION BDD)
+        // ============================================================================
+        window.runIndexQuery = function() {
+            const idx = state.indexing;
+            idx.animStep = 0;
+
+            if (idx.mode === 'FULL_SCAN') {
+                idx.lastPagesRead = 12500;
+                idx.lastExecMs = 240.5;
+                idx.lastStatus = 'FULL TABLE SCAN O(N) : Lecture séquentielle des 1 000 000 de lignes sur disque.';
+            } else if (idx.mode === 'BTREE') {
+                idx.lastPagesRead = idx.queryType === 'EQUAL' ? 4 : 42;
+                idx.lastExecMs = idx.queryType === 'EQUAL' ? 0.4 : 3.2;
+                idx.lastStatus = `B-TREE INDEX O(log N) : Traversée Racine → Branche → Feuille en ${idx.lastPagesRead} pages.`;
+            } else if (idx.mode === 'HASH') {
+                if (idx.queryType === 'EQUAL') {
+                    idx.lastPagesRead = 1;
+                    idx.lastExecMs = 0.15;
+                    idx.lastStatus = 'HASH INDEX O(1) : Accès direct au bucket mémoire en 1 seule lecture !';
+                } else {
+                    idx.lastPagesRead = 12500;
+                    idx.lastExecMs = 245.0;
+                    idx.lastStatus = 'ÉCHEC HASH SUR PLAGE (age > 30) : Un index Hash ne supporte pas les inégalités → repli en Full Scan !';
+                }
+            } else {
+                idx.lastPagesRead = 3;
+                idx.lastExecMs = 0.3;
+                idx.lastStatus = 'COMPOSITE INDEX (country, age) : Index Covering, aucune lecture de table requise.';
+            }
+            updateIndexingStage();
+        };
+
+        window.insertIndexBatch = function() {
+            const idx = state.indexing;
+            idx.totalRows += 1000;
+            const factor = idx.mode === 'FULL_SCAN' ? 1 : idx.mode === 'COMPOSITE' ? 3.4 : 2.2;
+            idx.indexOverheadMs = +(12 * factor).toFixed(1);
+            idx.lastStatus = `INSERT +1 000 lignes (${idx.totalRows.toLocaleString('fr-FR')} total) — Coût d'écriture : ${idx.indexOverheadMs} ms (${idx.mode === 'FULL_SCAN' ? 'sans index à maintenir' : 'rééquilibrage index inclus'}).`;
+            updateIndexingStage();
+        };
+
+        function renderIndexing() {
+            const idx = state.indexing;
+            document.getElementById('module-controls').innerHTML = `
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <select id="idx-mode" class="bg-[#090D16] border border-[#1E293B] rounded-lg px-2.5 py-1.5 text-xs text-white">
+                        <option value="FULL_SCAN" ${idx.mode === 'FULL_SCAN' ? 'selected' : ''}>Sans Index — Full Table Scan O(N)</option>
+                        <option value="BTREE" ${idx.mode === 'BTREE' ? 'selected' : ''}>B-Tree Index O(log N)</option>
+                        <option value="HASH" ${idx.mode === 'HASH' ? 'selected' : ''}>Hash Index O(1)</option>
+                        <option value="COMPOSITE" ${idx.mode === 'COMPOSITE' ? 'selected' : ''}>Composite Index</option>
+                    </select>
+                    <select id="idx-qtype" class="bg-[#090D16] border border-[#1E293B] rounded-lg px-2.5 py-1.5 text-xs text-white">
+                        <option value="EQUAL" ${idx.queryType === 'EQUAL' ? 'selected' : ''}>Requête : WHERE email = 'alice@ex.com'</option>
+                        <option value="RANGE" ${idx.queryType === 'RANGE' ? 'selected' : ''}>Requête Plage : WHERE age > 30</option>
+                    </select>
+                    <button onclick="runIndexQuery()" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold cursor-pointer">
+                        Exécuter Requête
+                    </button>
+                    <button onclick="insertIndexBatch()" class="px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 text-xs font-semibold cursor-pointer">
+                        Insérer 1 000 lignes (Write Overhead)
+                    </button>
+                </div>
+            `;
+            document.getElementById('idx-mode').onchange = e => { idx.mode = e.target.value; updateIndexingStage(); };
+            document.getElementById('idx-qtype').onchange = e => { idx.queryType = e.target.value; updateIndexingStage(); };
+            updateIndexingStage();
+        }
+
+        function updateIndexingStage() {
+            const idx = state.indexing;
+            setKPIs([
+                { label: 'Lignes Table `users`', value: idx.totalRows.toLocaleString('fr-FR'), color: 'text-sky-400' },
+                { label: 'Pages Disque Lues (IOPS)', value: idx.lastPagesRead.toLocaleString('fr-FR'), color: idx.lastPagesRead > 1000 ? 'text-rose-400' : 'text-emerald-400' },
+                { label: 'Temps Requête SELECT', value: `${idx.lastExecMs} ms`, color: idx.lastExecMs > 50 ? 'text-rose-400' : 'text-emerald-400' },
+                { label: 'Coût Écriture (1k rows)', value: idx.indexOverheadMs ? `${idx.indexOverheadMs} ms` : '—', color: 'text-amber-400' }
+            ]);
+
+            const isTree = idx.mode === 'BTREE' || idx.mode === 'COMPOSITE';
+            document.getElementById('module-stage').innerHTML = `
+                <div class="space-y-4 my-auto">
+                    <div class="bg-[#090D16] border border-sky-500/30 rounded-lg px-3.5 py-2 font-mono text-xs text-sky-300">
+                        > ${idx.lastStatus}
+                    </div>
+
+                    ${isTree ? `
+                        <div class="flex flex-col items-center gap-3 py-2">
+                            <div class="px-5 py-2.5 rounded-xl bg-sky-500/20 border-2 border-sky-400 font-mono text-xs font-bold text-white">
+                                Nœud Racine (Root Page) [M .. Z]
+                            </div>
+                            <div class="text-sky-400 font-mono text-xs">↓ Saut pointeur O(log N)</div>
+                            <div class="grid grid-cols-3 gap-3 w-full max-w-xl">
+                                <div class="p-2.5 rounded-xl bg-emerald-500/15 border-2 border-emerald-400 text-center font-mono text-xs text-emerald-300 font-bold">Branche [A..D]</div>
+                                <div class="p-2.5 rounded-xl bg-[#090D16] border border-[#1E293B] text-center font-mono text-xs text-slate-500">Branche [E..L]</div>
+                                <div class="p-2.5 rounded-xl bg-[#090D16] border border-[#1E293B] text-center font-mono text-xs text-slate-500">Branche [M..Z]</div>
+                            </div>
+                            <div class="text-emerald-400 font-mono text-xs">↓ Feuille trouvée</div>
+                            <div class="px-5 py-2.5 rounded-xl bg-emerald-500/20 border border-emerald-400 font-mono text-xs text-emerald-200">
+                                Leaf Node → Row ID #482910 (alice@ex.com)
+                            </div>
+                        </div>
+                    ` : `
+                        <div class="bg-[#090D16] border border-[#1E293B] rounded-xl p-4 space-y-2">
+                            <div class="text-xs font-bold text-slate-200">
+                                ${idx.mode === 'HASH' && idx.queryType === 'EQUAL' ? 'Table de Hachage Directe O(1)' : 'Balayage Séquentiel des Blocs Disque (Full Scan)'}
+                            </div>
+                            <div class="grid grid-cols-10 gap-1.5 pt-2">
+                                ${Array.from({ length: 20 }).map((_, i) => `
+                                    <div class="h-7 rounded font-mono text-[10px] flex items-center justify-center border ${
+                                        idx.mode === 'HASH' && idx.queryType === 'EQUAL'
+                                            ? (i === 7 ? 'bg-emerald-500/30 border-emerald-400 text-white font-bold' : 'bg-[#111827] border-[#1E293B] text-slate-600')
+                                            : 'bg-rose-500/20 border-rose-500/50 text-rose-200'
+                                    }">P${i + 1}</div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    `}
+                </div>
+            `;
+        }
+
+        // ============================================================================
+        // MODULE 07 : REPLICATION (PRIMARY + 3 READ REPLICAS + FAILOVER)
+        // ============================================================================
+        window.writeReplicationData = function() {
+            const rep = state.replication;
+            rep.primaryVersion++;
+            const targetVer = rep.primaryVersion;
+
+            if (rep.mode === 'SYNC') {
+                rep.replicas.forEach(r => { r.version = targetVer; r.syncing = false; });
+                rep.lastMsg = `ÉCRITURE SYNCHRONE v${targetVer} : Primary et les 3 Replicas confirmés immédiatement.`;
+                updateReplicationStage();
+            } else {
+                rep.lastMsg = `ÉCRITURE ASYNCHRONE v${targetVer} sur ${rep.primaryName} — Propagation WAL en cours (${rep.lagMs} ms)...`;
+                rep.replicas.forEach((r, idx) => {
+                    r.syncing = true;
+                    const delay = Math.max(100, rep.lagMs + idx * 250);
+                    setTimeout(() => {
+                        if (r.version < targetVer) r.version = targetVer;
+                        r.syncing = false;
+                        if (state.activeId === 'replication') updateReplicationStage();
+                    }, delay);
+                });
+                updateReplicationStage();
+            }
+        };
+
+        window.readRandomReplica = function() {
+            const rep = state.replication;
+            const r = rep.replicas[Math.floor(Math.random() * rep.replicas.length)];
+            if (r.version < rep.primaryVersion) {
+                rep.staleReads++;
+                rep.lastMsg = `⚠️ STALE READ sur ${r.name} : a renvoyé v${r.version} alors que le Primary est déjà en v${rep.primaryVersion} !`;
+            } else {
+                rep.cleanReads++;
+                rep.lastMsg = `✅ LECTURE COHÉRENTE sur ${r.name} : donnée à jour (v${r.version}).`;
+            }
+            updateReplicationStage();
+        };
+
+        window.triggerReplicationFailover = function() {
+            const rep = state.replication;
+            if (rep.replicas.length === 0) return;
+            rep.failoverCount++;
+            const promoted = rep.replicas.shift();
+            rep.primaryName = `${promoted.name} (Promu Primary)`;
+            rep.primaryVersion = Math.max(rep.primaryVersion, promoted.version);
+            rep.replicas.push({
+                id: Date.now(),
+                name: `Replica-Recovery-${rep.failoverCount}`,
+                version: rep.primaryVersion,
+                syncing: false
+            });
+            rep.lastMsg = `FAILOVER AUTOMATIQUE : Ancien Primary hors-ligne → ${promoted.name} élu nouveau Leader (v${rep.primaryVersion}) !`;
+            updateReplicationStage();
+        };
+
+        function renderReplication() {
+            const rep = state.replication;
+            document.getElementById('module-controls').innerHTML = `
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <select id="rep-mode-sel" class="bg-[#090D16] border border-[#1E293B] rounded-lg px-2.5 py-1.5 text-xs text-white">
+                        <option value="ASYNC" ${rep.mode === 'ASYNC' ? 'selected' : ''}>Réplication Asynchrone (Lag possible)</option>
+                        <option value="SYNC" ${rep.mode === 'SYNC' ? 'selected' : ''}>Réplication Synchrone (Cohérence forte)</option>
+                    </select>
+                    <div class="flex items-center gap-2 bg-[#090D16] border border-[#1E293B] px-2.5 py-1.5 rounded-lg">
+                        <span class="text-xs text-slate-400">Replication Lag :</span>
+                        <input id="rep-lag-rng" type="range" min="0" max="2000" step="100" value="${rep.lagMs}" class="w-24 accent-sky-500 cursor-pointer">
+                        <span id="rep-lag-lbl" class="font-mono text-xs text-amber-400 font-bold">${rep.lagMs} ms</span>
+                    </div>
+                    <button onclick="writeReplicationData()" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold cursor-pointer">
+                        Écrire donnée (v+1)
+                    </button>
+                    <button onclick="readRandomReplica()" class="px-3 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 text-xs font-semibold cursor-pointer">
+                        Lire depuis Replica aléatoire
+                    </button>
+                    <button onclick="triggerReplicationFailover()" class="px-3 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 text-xs font-semibold cursor-pointer">
+                        Simuler Panne Primary (Failover)
+                    </button>
+                </div>
+            `;
+            document.getElementById('rep-mode-sel').onchange = e => { rep.mode = e.target.value; updateReplicationStage(); };
+            document.getElementById('rep-lag-rng').oninput = e => {
+                rep.lagMs = parseInt(e.target.value, 10);
+                document.getElementById('rep-lag-lbl').textContent = `${rep.lagMs} ms`;
+            };
+            updateReplicationStage();
+        }
+
+        function updateReplicationStage() {
+            const rep = state.replication;
+            const laggingCount = rep.replicas.filter(r => r.version < rep.primaryVersion).length;
+
+            setKPIs([
+                { label: 'Version Primary', value: `v${rep.primaryVersion}`, color: 'text-sky-400' },
+                { label: 'Replicas en Retard', value: `${laggingCount} / 3`, color: laggingCount > 0 ? 'text-amber-400' : 'text-emerald-400' },
+                { label: 'Stale Reads Détectés', value: rep.staleReads, color: rep.staleReads > 0 ? 'text-rose-400' : 'text-slate-300' },
+                { label: 'Failovers Exécutés', value: rep.failoverCount, color: 'text-purple-400' }
+            ]);
+
+            document.getElementById('module-stage').innerHTML = `
+                <div class="space-y-5 my-auto">
+                    <div class="bg-[#090D16] border border-sky-500/30 rounded-lg px-3.5 py-2 font-mono text-xs text-sky-300">
+                        > ${rep.lastMsg}
+                    </div>
+
+                    <div class="flex flex-col items-center gap-4">
+                        <div class="bg-[#090D16] border-2 border-sky-500 rounded-xl p-4 w-full max-w-md text-center">
+                            <div class="text-[10px] font-mono uppercase text-sky-400">Leader (Read / Write)</div>
+                            <div class="text-sm font-bold text-white mt-0.5">${rep.primaryName}</div>
+                            <div class="font-mono text-base font-bold text-emerald-400 mt-1">Donnée : v${rep.primaryVersion}</div>
+                        </div>
+
+                        <div class="font-mono text-xs text-slate-400">↓ Flux WAL (Write-Ahead Log • ${rep.mode}) ↓</div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 w-full">
+                            ${rep.replicas.map(r => {
+                                const stale = r.version < rep.primaryVersion;
+                                return `
+                                    <div class="bg-[#090D16] border-2 ${stale ? 'border-amber-500/60' : 'border-emerald-500/40'} rounded-xl p-4 text-center space-y-1.5">
+                                        <div class="text-xs font-bold text-white">${r.name}</div>
+                                        <div class="font-mono text-sm font-bold ${stale ? 'text-amber-400' : 'text-emerald-400'}">Version : v${r.version}</div>
+                                        <div class="text-[11px] font-mono ${stale ? 'text-amber-300' : 'text-slate-400'}">
+                                            ${stale ? '⏳ Synchronisation WAL...' : '✓ Synchronisé'}
+                                        </div>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // ============================================================================
+        // MODULE 08 : MESSAGE QUEUES (BROKERS, RETRIES & DEAD LETTER QUEUE)
+        // ============================================================================
+        function enqueueMessage(count = 1) {
+            const q = state.queues;
+            for (let i = 0; i < count; i++) {
+                if (q.queue.length >= q.maxQueue) {
+                    q.dropped++;
+                } else {
+                    q.queue.push({ id: 'msg-' + Math.floor(100 + Math.random() * 899), retries: 0 });
+                }
+            }
+            if (state.activeId === 'queues') updateQueuesStage();
+        }
+
+        function renderQueues() {
+            const q = state.queues;
+            document.getElementById('module-controls').innerHTML = `
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <div class="flex items-center gap-2 bg-[#090D16] border border-[#1E293B] px-2.5 py-1.5 rounded-lg">
+                        <span class="text-xs text-slate-400">Producers :</span>
+                        <input id="mq-prod-rng" type="range" min="0" max="10" value="${q.prodRate}" class="w-20 accent-sky-500 cursor-pointer">
+                        <span id="mq-prod-lbl" class="font-mono text-xs text-sky-400 font-bold">${q.prodRate} msg/s</span>
+                    </div>
+                    <div class="flex items-center gap-2 bg-[#090D16] border border-[#1E293B] px-2.5 py-1.5 rounded-lg">
+                        <span class="text-xs text-slate-400">Workers :</span>
+                        <input id="mq-wrk-rng" type="range" min="1" max="5" value="${q.workersCount}" class="w-20 accent-emerald-500 cursor-pointer">
+                        <span id="mq-wrk-lbl" class="font-mono text-xs text-emerald-400 font-bold">${q.workersCount}</span>
+                    </div>
+                    <div class="flex items-center gap-2 bg-[#090D16] border border-[#1E293B] px-2.5 py-1.5 rounded-lg">
+                        <span class="text-xs text-slate-400">Échec % :</span>
+                        <input id="mq-fail-rng" type="range" min="0" max="80" step="10" value="${q.failRate}" class="w-20 accent-rose-500 cursor-pointer">
+                        <span id="mq-fail-lbl" class="font-mono text-xs text-rose-400 font-bold">${q.failRate}%</span>
+                    </div>
+                    <button onclick="enqueueMessage(10)" class="px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 text-xs font-semibold cursor-pointer">
+                        Pic de trafic (Burst +10)
+                    </button>
+                </div>
+            `;
+            document.getElementById('mq-prod-rng').oninput = e => {
+                q.prodRate = parseInt(e.target.value, 10);
+                document.getElementById('mq-prod-lbl').textContent = `${q.prodRate} msg/s`;
+            };
+            document.getElementById('mq-wrk-rng').oninput = e => {
+                q.workersCount = parseInt(e.target.value, 10);
+                document.getElementById('mq-wrk-lbl').textContent = q.workersCount;
+                updateQueuesStage();
+            };
+            document.getElementById('mq-fail-rng').oninput = e => {
+                q.failRate = parseInt(e.target.value, 10);
+                document.getElementById('mq-fail-lbl').textContent = `${q.failRate}%`;
+            };
+            updateQueuesStage();
+        }
+
+        function updateQueuesStage() {
+            const q = state.queues;
+            setKPIs([
+                { label: 'Consumer Lag (En file)', value: `${q.queue.length} / ${q.maxQueue}`, color: q.queue.length > 10 ? 'text-amber-400' : 'text-sky-400' },
+                { label: 'Messages Traités', value: q.processed, color: 'text-emerald-400' },
+                { label: 'Dead Letter Queue (DLQ)', value: q.dlq.length, color: q.dlq.length > 0 ? 'text-rose-400' : 'text-slate-300' },
+                { label: 'Rejetés (Queue Pleine)', value: q.dropped, color: q.dropped > 0 ? 'text-rose-400' : 'text-slate-400' }
+            ]);
+
+            document.getElementById('module-stage').innerHTML = `
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 items-center my-auto">
+                    <!-- Broker / Queue -->
+                    <div class="bg-[#090D16] border-2 border-amber-500/40 rounded-xl p-4 space-y-2.5">
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs font-bold text-amber-300">Broker / Queue FIFO</span>
+                            <span class="font-mono text-xs text-slate-400">${q.queue.length}/${q.maxQueue}</span>
+                        </div>
+                        <div class="grid grid-cols-4 gap-1.5 min-h-[110px] bg-[#111827] p-2 rounded-lg border border-[#1E293B]">
+                            ${q.queue.map(m => `
+                                <div class="px-1.5 py-1 rounded text-[10px] font-mono text-center border ${m.retries > 0 ? 'bg-amber-500/20 border-amber-400 text-amber-200' : 'bg-sky-500/20 border-sky-500/40 text-sky-200'}">
+                                    ${m.id}${m.retries > 0 ? ` (R${m.retries})` : ''}
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+
+                    <!-- Pool de Workers -->
+                    <div class="bg-[#090D16] border border-[#1E293B] rounded-xl p-4 space-y-2">
+                        <div class="text-xs font-bold text-emerald-300">Pool de Consumers (${q.workersCount} Workers)</div>
+                        ${q.workers.slice(0, q.workersCount).map(w => `
+                            <div class="bg-[#111827] border border-[#1E293B] rounded-lg p-2 space-y-1">
+                                <div class="flex justify-between font-mono text-[11px]">
+                                    <span class="text-slate-200">Worker-${w.id}</span>
+                                    <span class="${w.busy ? 'text-emerald-400' : 'text-slate-500'}">${w.busy ? w.currentMsg.id : 'Idle'}</span>
+                                </div>
+                                <div class="w-full h-1.5 bg-[#090D16] rounded-full overflow-hidden">
+                                    <div class="h-full bg-emerald-400 transition-all duration-100" style="width:${w.progress}%"></div>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+
+                    <!-- Dead Letter Queue (DLQ) -->
+                    <div class="bg-[#090D16] border border-rose-500/40 rounded-xl p-4 space-y-2.5">
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs font-bold text-rose-300">Dead Letter Queue (DLQ)</span>
+                            <span class="font-mono text-[10px] text-rose-400">Après 3 échecs</span>
+                        </div>
+                        <div class="min-h-[110px] bg-[#111827] p-2 rounded-lg border border-[#1E293B] space-y-1 max-h-36 overflow-y-auto">
+                            ${q.dlq.slice(-6).map(m => `
+                                <div class="font-mono text-[11px] text-rose-300 bg-rose-500/10 px-2 py-0.5 rounded">
+                                    ☠️ ${m.id} (Échec x3)
+                                </div>
+                            `).join('')}
+                            ${q.dlq.length === 0 ? '<div class="text-xs text-slate-500 text-center py-8">Aucun message en échec définitif</div>' : ''}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // ============================================================================
+        // MODULE 09 : IDEMPOTENCY (PAIEMENT 50,00 € & RETRY RÉSEAU)
+        // ============================================================================
+        window.sendIdempotentPayment = function(retries = 1) {
+            const idem = state.idempotency;
+            const key = idem.currentKey;
+
+            for (let attempt = 1; attempt <= retries; attempt++) {
+                idem.httpRequestsCount++;
+
+                if (!idem.enabled) {
+                    // Sans idempotence : chaque requête débite le compte !
+                    idem.accountBalance -= 50;
+                    idem.totalCharged += 50;
+                    idem.dbExecutionsCount++;
+                    idem.logs.unshift(`[SANS IDEMPOTENCE] Tentative #${attempt} → Débit réel de 50,00 € exécuté en DB !`);
+                } else {
+                    // Avec Idempotency-Key
+                    if (idem.store[key]) {
+                        idem.logs.unshift(`[IDEMPOTENT HIT] Tentative #${attempt} (Clé: ${key}) → Déjà traité ! Réponse cachée 200 OK renvoyée sans redébiter.`);
+                    } else {
+                        idem.accountBalance -= 50;
+                        idem.totalCharged += 50;
+                        idem.dbExecutionsCount++;
+                        idem.store[key] = { status: 'COMPLETED', amount: '50,00 €', txId: 'TX-' + Math.floor(10000 + Math.random() * 89999) };
+                        idem.logs.unshift(`[IDEMPOTENT NEW] Tentative #${attempt} (Clé: ${key}) → Paiement 50,00 € exécuté & résultat enregistré.`);
+                    }
+                }
+            }
+            if (idem.logs.length > 7) idem.logs = idem.logs.slice(0, 7);
+            updateIdempotencyStage();
+        };
+
+        function renderIdempotency() {
+            const idem = state.idempotency;
+            document.getElementById('module-controls').innerHTML = `
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <button id="idem-toggle" class="px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer border ${
+                        idem.enabled ? 'bg-emerald-600 text-white border-emerald-500' : 'bg-rose-600 text-white border-rose-500'
+                    }">
+                        ${idem.enabled ? `Mode Idempotent (Idempotency-Key: ${idem.currentKey})` : 'Mode Sans Idempotence (Vulnérable)'}
+                    </button>
+                    <button id="idem-new-key" class="px-2.5 py-1.5 rounded-lg bg-[#090D16] hover:bg-slate-800 border border-[#1E293B] text-xs font-mono text-sky-300 cursor-pointer">
+                        Nouvelle Clé UUID
+                    </button>
+                    <button onclick="sendIdempotentPayment(1)" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold cursor-pointer">
+                        Envoyer Paiement (50 €)
+                    </button>
+                    <button onclick="sendIdempotentPayment(3)" class="px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 text-xs font-semibold cursor-pointer">
+                        Simuler Timeout Réseau + Retry Client (x3)
+                    </button>
+                </div>
+            `;
+            document.getElementById('idem-toggle').onclick = () => { idem.enabled = !idem.enabled; renderIdempotency(); };
+            document.getElementById('idem-new-key').onclick = () => {
+                idem.currentKey = 'uuid-' + Math.floor(1000 + Math.random() * 8999);
+                renderIdempotency();
+            };
+            updateIdempotencyStage();
+        }
+
+        function updateIdempotencyStage() {
+            const idem = state.idempotency;
+            const duplicateLoss = idem.totalCharged - (Object.keys(idem.store).length * 50);
+
+            setKPIs([
+                { label: 'Solde Client Initial → Actuel', value: `500 € → ${idem.accountBalance} €`, color: 'text-sky-400' },
+                { label: 'Total Débité', value: `${idem.totalCharged},00 €`, color: idem.dbExecutionsCount > 1 && !idem.enabled ? 'text-rose-400' : 'text-emerald-400' },
+                { label: 'Requêtes HTTP vs Exec DB', value: `${idem.httpRequestsCount} HTTP / ${idem.dbExecutionsCount} DB`, color: 'text-amber-400' },
+                { label: 'Clés en Store Redis', value: Object.keys(idem.store).length, color: 'text-purple-400' }
+            ]);
+
+            document.getElementById('module-stage').innerHTML = `
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 my-auto">
+                    <div class="bg-[#090D16] border border-[#1E293B] rounded-xl p-4 space-y-3">
+                        <div class="text-xs font-bold text-white">Store d'Idempotence (Clé → Résultat Caché)</div>
+                        <div class="space-y-2">
+                            ${Object.entries(idem.store).map(([k, v]) => `
+                                <div class="bg-[#111827] border border-emerald-500/40 rounded-lg p-2.5 font-mono text-xs flex justify-between items-center">
+                                    <span class="text-sky-400 font-bold">${k}</span>
+                                    <span class="text-emerald-300">${v.status} • ${v.amount} (${v.txId})</span>
+                                </div>
+                            `).join('')}
+                            ${Object.keys(idem.store).length === 0 ? '<div class="text-xs text-slate-500 py-6 text-center">Aucune clé enregistrée pour le moment.</div>' : ''}
+                        </div>
+                    </div>
+
+                    <div class="bg-[#090D16] border border-[#1E293B] rounded-xl p-4 space-y-2 font-mono text-xs">
+                        <div class="text-slate-400 text-[11px] border-b border-[#1E293B] pb-1.5">Journal des Transactions POST /payments</div>
+                        <div class="space-y-1.5 max-h-48 overflow-y-auto">
+                            ${idem.logs.map(l => `
+                                <div class="${l.includes('SANS IDEMPOTENCE') ? 'text-rose-400' : l.includes('HIT') ? 'text-amber-300' : 'text-emerald-400'}">
+                                    ${l}
+                                </div>
+                            `).join('')}
+                            ${idem.logs.length === 0 ? '<div class="text-slate-500">Cliquez sur "Simuler Timeout Réseau + Retry Client (x3)" pour comparer.</div>' : ''}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // ============================================================================
+        // MODULE 10 : OBSERVABILITY (METRICS, DISTRIBUTED TRACING, LOGS)
+        // ============================================================================
+        window.sendTracedRequest = function() {
+            const obs = state.observability;
+            obs.totalReqs++;
+            const traceId = 'tr-' + Math.random().toString(16).slice(2, 10);
+
+            const gwDur = 12;
+            const authDur = 18;
+            const orderDur = obs.injectSlowDb ? 425 : 24;
+            const dbDur = obs.injectSlowDb ? 405 : 15;
+            const isError = obs.injectErr500;
+            const totalDur = gwDur + authDur + orderDur;
+
+            if (isError) obs.errorCount++;
+            obs.p99Latency = totalDur;
+
+            obs.lastTrace = {
+                traceId,
+                totalDur,
+                isError,
+                spans: [
+                    { name: 'API Gateway', offset: 0, dur: totalDur, color: 'bg-sky-500' },
+                    { name: 'Auth Service', offset: 8, dur: authDur, color: 'bg-emerald-500' },
+                    { name: 'Order Service', offset: 26, dur: orderDur, color: isError ? 'bg-rose-500' : obs.injectSlowDb ? 'bg-amber-500' : 'bg-purple-500' },
+                    { name: 'Payment DB', offset: 34, dur: dbDur, color: isError ? 'bg-rose-500' : obs.injectSlowDb ? 'bg-amber-500' : 'bg-cyan-500' }
+                ]
+            };
+
+            const ts = new Date().toISOString().split('T')[1].slice(0, 8);
+            obs.logs.unshift({ level: 'INFO', traceId, service: 'api-gateway', msg: `GET /orders status=${isError ? 500 : 200} duration=${totalDur}ms`, ts });
+            if (obs.injectSlowDb) {
+                obs.logs.unshift({ level: 'WARN', traceId, service: 'payment-db', msg: `Slow query detected (${dbDur}ms > 100ms threshold)`, ts });
+            }
+            if (isError) {
+                obs.logs.unshift({ level: 'ERROR', traceId, service: 'order-service', msg: `Unhandled DBConnectionException (HTTP 500)`, ts });
+            }
+            if (obs.logs.length > 15) obs.logs = obs.logs.slice(0, 15);
+            updateObservabilityStage();
+        };
+
+        function renderObservability() {
+            const obs = state.observability;
+            document.getElementById('module-controls').innerHTML = `
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <button onclick="sendTracedRequest()" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold cursor-pointer">
+                        Envoyer Requête Tracée
+                    </button>
+                    <button id="obs-slow-btn" class="px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer ${obs.injectSlowDb ? 'bg-amber-500 text-slate-950 border-amber-400' : 'bg-[#090D16] text-amber-300 border-amber-500/30'}">
+                        Injecter Latence DB (+400ms) : ${obs.injectSlowDb ? 'ON' : 'OFF'}
+                    </button>
+                    <button id="obs-err-btn" class="px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer ${obs.injectErr500 ? 'bg-rose-600 text-white border-rose-500' : 'bg-[#090D16] text-rose-300 border-rose-500/30'}">
+                        Injecter Erreur 500 : ${obs.injectErr500 ? 'ON' : 'OFF'}
+                    </button>
+                    <select id="obs-log-filter" class="bg-[#090D16] border border-[#1E293B] rounded-lg px-2.5 py-1.5 text-xs text-white">
+                        <option value="ALL" ${obs.logFilter === 'ALL' ? 'selected' : ''}>Logs : Tous</option>
+                        <option value="INFO" ${obs.logFilter === 'INFO' ? 'selected' : ''}>Logs : INFO</option>
+                        <option value="WARN" ${obs.logFilter === 'WARN' ? 'selected' : ''}>Logs : WARN</option>
+                        <option value="ERROR" ${obs.logFilter === 'ERROR' ? 'selected' : ''}>Logs : ERROR</option>
+                    </select>
+                </div>
+            `;
+            document.getElementById('obs-slow-btn').onclick = () => { obs.injectSlowDb = !obs.injectSlowDb; renderObservability(); };
+            document.getElementById('obs-err-btn').onclick = () => { obs.injectErr500 = !obs.injectErr500; renderObservability(); };
+            document.getElementById('obs-log-filter').onchange = e => { obs.logFilter = e.target.value; updateObservabilityStage(); };
+            updateObservabilityStage();
+        }
+
+        function updateObservabilityStage() {
+            const obs = state.observability;
+            const errRate = obs.totalReqs > 0 ? Math.round((obs.errorCount / obs.totalReqs) * 100) : 0;
+
+            setKPIs([
+                { label: 'Rate (Requêtes)', value: obs.totalReqs, color: 'text-sky-400' },
+                { label: 'Errors (Taux 500)', value: `${errRate}%`, color: errRate > 0 ? 'text-rose-400' : 'text-emerald-400' },
+                { label: 'Duration (P99)', value: `${obs.p99Latency} ms`, color: obs.p99Latency > 200 ? 'text-amber-400' : 'text-emerald-400' },
+                { label: 'TraceID Actif', value: obs.lastTrace ? obs.lastTrace.traceId : '—', color: 'text-purple-400' }
+            ]);
+
+            const filteredLogs = obs.logs.filter(l => obs.logFilter === 'ALL' || l.level === obs.logFilter);
+
+            document.getElementById('module-stage').innerHTML = `
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 my-auto">
+                    <!-- Pilier 2 : Distributed Tracing (Waterfall Gantt) -->
+                    <div class="bg-[#090D16] border border-[#1E293B] rounded-xl p-4 space-y-3">
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs font-bold text-purple-300">2. Distributed Tracing (Waterfall)</span>
+                            <span class="font-mono text-[11px] text-slate-400">${obs.lastTrace ? `${obs.lastTrace.traceId} (${obs.lastTrace.totalDur}ms)` : ''}</span>
+                        </div>
+                        ${obs.lastTrace ? `
+                            <div class="space-y-2.5 pt-1">
+                                ${obs.lastTrace.spans.map(sp => {
+                                    const leftPct = Math.min(80, Math.round((sp.offset / obs.lastTrace.totalDur) * 100));
+                                    const widthPct = Math.max(8, Math.round((sp.dur / obs.lastTrace.totalDur) * 100));
+                                    return `
+                                        <div class="space-y-1">
+                                            <div class="flex justify-between font-mono text-[11px]">
+                                                <span class="text-slate-300">${sp.name}</span>
+                                                <span class="text-slate-400">${sp.dur} ms</span>
+                                            </div>
+                                            <div class="w-full h-3 bg-[#111827] rounded overflow-hidden relative">
+                                                <div class="h-full ${sp.color} rounded" style="margin-left:${leftPct}%; width:${widthPct}%"></div>
+                                            </div>
+                                        </div>
+                                    `;
+                                }).join('')}
+                            </div>
+                        ` : '<div class="text-xs text-slate-500 py-10 text-center">Cliquez sur "Envoyer Requête Tracée" pour inspecter les Spans.</div>'}
+                    </div>
+
+                    <!-- Pilier 3 : Structured Logs corrélés par trace_id -->
+                    <div class="bg-[#090D16] border border-[#1E293B] rounded-xl p-4 space-y-2 font-mono text-[11px]">
+                        <div class="text-xs font-sans font-bold text-emerald-300">3. Structured Logs (JSON corrélés)</div>
+                        <div class="space-y-1.5 max-h-52 overflow-y-auto">
+                            ${filteredLogs.map(l => `
+                                <div class="bg-[#111827] border border-[#1E293B] p-2 rounded">
+                                    <span class="${l.level === 'ERROR' ? 'text-rose-400' : l.level === 'WARN' ? 'text-amber-400' : 'text-emerald-400'} font-bold">[${l.level}]</span>
+                                    <span class="text-purple-400">trace_id=${l.traceId}</span>
+                                    <span class="text-sky-300">svc=${l.service}</span>
+                                    <div class="text-slate-300 mt-0.5">${l.msg}</div>
+                                </div>
+                            `).join('')}
+                            ${filteredLogs.length === 0 ? '<div class="text-slate-500 py-8 text-center font-sans">Aucun log correspondant au filtre.</div>' : ''}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // ============================================================================
+        // BOUCLE TEMPS RÉEL (100ms) POUR LES SIMULATIONS CONTINUES
+        // ============================================================================
+        function startSimulationLoop() {
+            let tick = 0;
+            setInterval(() => {
+                tick++;
+
+                // 01. Load Balancing trafic continu
+                if (state.activeId === 'lb' && state.lb.rps > 0) {
+                    if (Math.random() < (state.lb.rps / 10)) dispatchLbRequest();
+                }
+
+                // 02. CDN décompte TTL
+                if (tick % 10 === 0) {
+                    let cdnChanged = false;
+                    state.cdn.pops.forEach(p => {
+                        if (p.cached && p.ttlLeft > 0) {
+                            p.ttlLeft--;
+                            if (p.ttlLeft === 0) p.cached = false;
+                            cdnChanged = true;
+                        }
+                    });
+                    if (state.activeId === 'cdn' && cdnChanged) updateCdnStage();
+                }
+
+                // 03. Caching flux auto & Write-Behind flush
+                if (state.caching.auto && tick % 9 === 0) {
+                    const keys = ['user:1', 'user:2', 'user:3', 'user:4', 'user:5'];
+                    const k = keys[Math.floor(Math.random() * keys.length)];
+                    window.cacheGet(k);
+                }
+                if (tick % 25 === 0) {
+                    let flushed = false;
+                    state.caching.slots.forEach(s => {
+                        if (s.dirty) { state.caching.db[s.key] = s.val; s.dirty = false; flushed = true; }
+                    });
+                    if (state.activeId === 'caching' && flushed) updateCachingStage();
+                }
+
+                // 04. Rate Limiting recharge & fenêtres
+                const rl = state.ratelimit;
+                rl.tokens = Math.min(rl.capacity, +(rl.tokens + (rl.refillRate / 10)).toFixed(2));
+                rl.leakyQueue = Math.max(0, +(rl.leakyQueue - (rl.refillRate / 10)).toFixed(2));
+                rl.fixedTimer++;
+                if (rl.fixedTimer >= 40) { rl.fixedTimer = 0; rl.fixedCount = 0; }
+                if (rl.continuous && tick % 4 === 0) triggerRateLimit(1);
+                else if (state.activeId === 'ratelimit' && tick % 3 === 0) updateRateLimitStage();
+
+                // 05. Horizontal Scaling Auto-Scaler
+                const sc = state.scaling;
+                if (sc.autoScale) {
+                    if (sc.scaleCooldown > 0) sc.scaleCooldown--;
+                    const cpu = (sc.rps / (sc.instances * 1400)) * 100;
+                    if (cpu > 75 && sc.instances < 8 && sc.scaleCooldown === 0) {
+                        sc.instances++;
+                        sc.scaleCooldown = 8;
+                        if (state.activeId === 'scaling') updateScalingStage();
+                    } else if (cpu < 35 && sc.instances > 1 && sc.scaleCooldown === 0) {
+                        sc.instances--;
+                        sc.scaleCooldown = 12;
+                        if (state.activeId === 'scaling') updateScalingStage();
+                    }
+                }
+
+                // 08. Message Queues Producers & Workers
+                const mq = state.queues;
+                if (mq.prodRate > 0 && Math.random() < (mq.prodRate / 10)) {
+                    enqueueMessage(1);
+                }
+                let mqUpdated = false;
+                for (let i = 0; i < mq.workersCount; i++) {
+                    const w = mq.workers[i];
+                    if (!w.busy && mq.queue.length > 0) {
+                        w.currentMsg = mq.queue.shift();
+                        w.busy = true;
+                        w.progress = 10;
+                        mqUpdated = true;
+                    } else if (w.busy) {
+                        w.progress += 18;
+                        mqUpdated = true;
+                        if (w.progress >= 100) {
+                            const failed = (Math.random() * 100) < mq.failRate;
+                            if (failed) {
+                                w.currentMsg.retries++;
+                                if (w.currentMsg.retries >= 3) mq.dlq.push(w.currentMsg);
+                                else mq.queue.unshift(w.currentMsg);
+                            } else {
+                                mq.processed++;
+                            }
+                            w.busy = false;
+                            w.progress = 0;
+                            w.currentMsg = null;
+                        }
+                    }
+                }
+                if (state.activeId === 'queues' && mqUpdated) updateQueuesStage();
+
+            }, 100);
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>
